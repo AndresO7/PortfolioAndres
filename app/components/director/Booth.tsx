@@ -161,7 +161,7 @@ export default function Booth({
         <p className="mono min-w-0 truncate">
           <span className="font-bold">{t.director.title}</span>
           {cut && phase !== "brief" && (
-            <span className="opacity-75 max-sm:hidden">
+            <span className="opacity-80 max-sm:hidden">
               {" "}
               — {t.director.cutFor} {title}
             </span>

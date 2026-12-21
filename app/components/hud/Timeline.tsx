@@ -60,17 +60,24 @@ export function Timeline({ t }: { t: Content }) {
   }, []);
 
   const seek = (clientX: number, immediate: boolean) => {
-    const box = rail.current?.getBoundingClientRect();
     const lenis = reel.lenis;
-    if (!box || !lenis) return;
-    lenis.scrollTo(clamp((clientX - box.left) / box.width) * lenis.limit, immediate ? { immediate } : { duration: 1.1 });
+    const segs = rail.current?.children;
+    if (!segs?.length || !lenis) return;
+    // short scenes get a minimum width, so position is read inside the chapter under the pointer
+    let i = segs.length - 1;
+    while (i > 0 && clientX < segs[i].getBoundingClientRect().left) i--;
+    const c = live.current[i];
+    if (!c) return;
+    const box = segs[i].getBoundingClientRect();
+    const at = c.start + clamp((clientX - box.left) / box.width) * (c.end - c.start);
+    lenis.scrollTo(at * lenis.limit, immediate ? { immediate } : { duration: 1.1 });
   };
 
   return (
-    <nav aria-label={t.hud.timeline} className="absolute inset-x-[20px] bottom-[3px]">
+    <nav aria-label={t.hud.timeline} className="absolute inset-x-[20px] bottom-0">
       <div
         ref={rail}
-        className="timeline flex h-[20px] items-center"
+        className="timeline flex h-[26px] items-center"
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           pause();
@@ -84,7 +91,7 @@ export function Timeline({ t }: { t: Content }) {
             key={c.id}
             href={`#${c.id}`}
             draggable={false}
-            style={{ width: `${(c.end - c.start) * 100}%` }}
+            style={{ flexGrow: (c.end - c.start) * 100 }}
             // the pointer has already sought to an exact spot; the keyboard goes to the scene
             onClick={(e) => {
               e.preventDefault();

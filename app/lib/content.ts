@@ -96,6 +96,8 @@ export interface Project {
   id: ArtifactKind;
   name: string;
   tagline: string;
+  /** the tagline where a search result has no room for all of it */
+  short?: string;
   year: string;
   context: string;
   state: string;
@@ -174,16 +176,40 @@ const packet = (l: { objective: string; files: string; consumed: string; produce
     ruleHalf,
   ].join("\n");
 
+/** The same packet for a phone: half the bits per row, so the letters stay readable. */
+const packetNarrow = (l: Parameters<typeof packet>[0]) => {
+  const N = 37;
+  const rule = `+${"-".repeat(N)}+`;
+  const [a, b, c, d] = l.tdd.split(" · ");
+  const rows = [[l.objective], [l.files], [l.consumed], [l.produced], [`${a} · ${b}`, `${c} · ${d}`], [l.verify], [l.accept]];
+  return [
+    " 0                   1",
+    " 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8",
+    `${"+-".repeat(19)}+`,
+    ...rows.flatMap((lines) => [...lines.map((t) => `|${center(t, N)}|`), rule]),
+  ].join("\n");
+};
+
 /* ——————————————————————————————— English ——————————————————————————————— */
+
+const packetEn = {
+  objective: "OBJECTIVE",
+  files: "FILES TO CREATE / TOUCH",
+  consumed: "CONTRACTS CONSUMED",
+  produced: "CONTRACTS PRODUCED",
+  tdd: "TDD: test first · watch it fail · minimal code · green",
+  verify: "VERIFICATION COMMAND",
+  accept: "ACCEPTANCE CRITERIA",
+};
 
 const en = {
   lang: { en: "EN", es: "ES", label: "Language", switchTo: "Switch language" },
 
   /** what search engines and link previews read */
   seo: {
-    title: "Andres Ortiz — Software Engineer, AI Systems & Cloud Architecture",
+    title: "Andres Ortiz — Software Engineer for AI Systems, Quito",
     description:
-      "Software engineer in Quito, Ecuador. I design and build AI systems — agents, MCP gateways, evaluation — and the software and cloud architecture that carries them to production.",
+      "Software engineer in Quito, Ecuador. I design and build AI systems (agents, MCP gateways, evaluation) and the cloud architecture that takes them to production.",
     short: "AI systems · software & cloud architecture. Quito, Ecuador.",
     imageAlt: "Andres Ortiz — Systems Reel 2026: a dithered statue and the name set in giant condensed type.",
     skip: "Skip to content",
@@ -223,10 +249,10 @@ const en = {
 
   hud: {
     reel: "Systems reel — 2026",
-    bar: "Bar",
+    menu: "Menu",
     index: "Scene index",
     close: "Close [esc]",
-    openIndex: "Open scene index",
+    openIndex: "Menu: scene index",
     cursorIndex: "Index",
     cursorClose: "Close",
     cutTo: "Cut to",
@@ -271,7 +297,6 @@ const en = {
     sr: "Systems, not demos.",
     caption:
       "Agents, MCP servers and gateways, tool governance, context budgets, evaluation that can fail — designed as systems, not demos.",
-    word: "Word",
   },
 
   record: {
@@ -280,6 +305,8 @@ const en = {
     fact: "Fact",
     source: "Source",
     bytes: " bytes",
+    /** what one square of the drawing stands for */
+    units: ["1 square = 1 test", "1 square = 1 test", "1 square = 1 byte", "1 square = 1 contract", "100 squares = 1 CPU core"],
     facts: [
       "unit tests guarding a world that is generated, not authored",
       "tests written first and green in conduit, the Rust data plane, when Phase 0 closed",
@@ -351,6 +378,7 @@ const en = {
         id: "sovran",
         name: "Sovran",
         tagline: "3D configurator for a luxury architecture studio in London",
+        short: "3D home configurator for an architecture studio",
         year: "2026",
         context: "Client work",
         state: "Delivered · auth + saved models added Aug 2026",
@@ -608,15 +636,8 @@ const en = {
     packetLabel: "Task packet diagram",
     note:
       "NOCLIP was built by five parallel workstreams — level generation, the camcorder post pipeline, audio, entities and UI — each against its own dev harness. Verifier passes flagged: log soft-lock · seed links · Lessee ambient · pacing · line of sight.",
-    packet: packet({
-      objective: "OBJECTIVE",
-      files: "FILES TO CREATE / TOUCH",
-      consumed: "CONTRACTS CONSUMED",
-      produced: "CONTRACTS PRODUCED",
-      tdd: "TDD: test first · watch it fail · minimal code · green",
-      verify: "VERIFICATION COMMAND",
-      accept: "ACCEPTANCE CRITERIA",
-    }),
+    packet: packet(packetEn),
+    packetNarrow: packetNarrow(packetEn),
     practices: [
       { title: "Spec before code", body: "Brainstorm → an approved spec → a phase plan of bite-sized TDD tasks. The plan is the entry point for any new session, human or agent." },
       { title: "One fresh agent per task", body: "Each task goes to a new subagent with only its packet, then a two-stage review before the next one starts." },
@@ -624,6 +645,70 @@ const en = {
       { title: "Agents need eyes", body: "Playwright with fixed seeds and scripted routes: screenshots, FPS logs and a debug hook let agents verify what they built." },
       { title: "Two agents, one question", body: "For open design problems, independent research passes from different agents against the same build — then a synthesis into contracts." },
       { title: "Memory is a file", body: "Lessons go into NOTES.md — one per entry, updated instead of duplicated — and CLAUDE.md / AGENTS.md live in every repository." },
+    ],
+  },
+
+  /** the pages around the reel: every project on one page, and the person in plain text */
+  site: {
+    nav: "Site",
+    reel: "Reel",
+    work: "Projects",
+    about: "About",
+    breadcrumb: "Breadcrumb",
+    footer: "All pages",
+    contact: "Write to me",
+  },
+
+  index: {
+    seoTitle: "Projects: AI agents, MCP, cloud and 3D",
+    seoDescription:
+      "Six case files by Andres Ortiz: an MCP gateway in Rust, a DevOps agent that writes Terraform, a 3D configurator, a generated horror game and more.",
+    title: "Projects",
+    lede: "Six case files: what the problem was, how the system is built, and what came out of it. Two are research prototypes with a paper behind them; one is in a client’s hands.",
+    open: "Open",
+  },
+
+  about: {
+    seoTitle: "About: software engineer in Quito, Ecuador",
+    seoDescription:
+      "Who Andres Ortiz is: software engineer in Quito, AWS Solutions Architect, building AI agents, MCP gateways and cloud systems. Background, stack, research and contact.",
+    title: ["About", "me"],
+    lede: "I’m Andres Ortiz, a software engineer in Quito, Ecuador. I design and build AI systems, and the software and cloud architecture that carries them to production.",
+    photoAlt: "Portrait of Andres Ortiz, software engineer, wearing round glasses under red light",
+    bioTitle: "Short bio",
+    bioNote: "For an introduction, a talk or a referral.",
+    bio: "Andres Ortiz is a software engineer based in Quito, Ecuador, who designs and builds AI systems: agents, MCP gateways and evaluation, and the cloud architecture under them. Certified AWS Solutions Architect, GitHub Campus Expert, and author of published research on generative AI for DevOps.",
+    offersTitle: "What I do",
+    workTitle: "What I’ve built",
+    allWork: "See all projects",
+    credentialsTitle: "Credentials",
+    researchTitle: "Research",
+    faqTitle: "Questions",
+    faq: [
+      {
+        q: "What kind of work are you looking for?",
+        a: "Teams building AI systems that have to work in production, where architecture, cloud and AI can’t be pulled apart.",
+      },
+      {
+        q: "Where do you work from, and in which time zone?",
+        a: "From Quito, Ecuador, on UTC−5 all year: the same clock as New York in winter, one hour behind it in summer. I work in Spanish or English.",
+      },
+      {
+        q: "Which technologies do you work with?",
+        a: "Rust, Python and TypeScript. React, Next.js and Three.js. Postgres with pgvector and Supabase. AWS with Terraform, and Docker. Go with Kafka, and Java 17 microservices. Each one is in a project on this site.",
+      },
+      {
+        q: "What is Quipu?",
+        a: "My own product in progress: an enterprise gateway for AI assets. A Rust data plane is the only MCP entry point, and each identity gets only the tools and context it is allowed to see. Phase 0 is complete; phases 1 to 8 are designed.",
+      },
+      {
+        q: "How do you use AI to build software?",
+        a: "With a harness around it: an approved spec first, one fresh agent per task, tests that can fail, and evidence before anything is called done.",
+      },
+      {
+        q: "Have you published research?",
+        a: "Yes. “Generative AI: a new frontier in DevOps automation” was published in 2024 (ESPE), and a paper on generating code from visual interfaces with LLMs was accepted in 2023.",
+      },
     ],
   },
 
@@ -683,7 +768,6 @@ const en = {
     play: "Play",
     pause: "Pause",
     replay: "Play again",
-    previous: "Previous take",
     next: "Next take",
     skip: "Skip to the summary",
     takes: "Takes",
@@ -946,13 +1030,23 @@ export type Content = typeof en;
 
 /* ——————————————————————————————— Español ——————————————————————————————— */
 
+const packetEs = {
+  objective: "OBJETIVO",
+  files: "ARCHIVOS A CREAR / TOCAR",
+  consumed: "CONTRATOS CONSUMIDOS",
+  produced: "CONTRATOS PRODUCIDOS",
+  tdd: "TDD: test primero · verlo fallar · código mínimo · verde",
+  verify: "COMANDO DE VERIFICACIÓN",
+  accept: "CRITERIOS DE ACEPTACIÓN",
+};
+
 const es: Content = {
   lang: { en: "EN", es: "ES", label: "Idioma", switchTo: "Cambiar idioma" },
 
   seo: {
-    title: "Andres Ortiz — Ingeniero de software, sistemas de IA y cloud",
+    title: "Andres Ortiz — Ingeniero de software e IA en Quito, Ecuador",
     description:
-      "Ingeniero de software en Quito, Ecuador. Diseño y construyo sistemas de IA — agentes, gateways MCP, evaluación — y la arquitectura de software y cloud que los lleva a producción.",
+      "Ingeniero de software en Quito, Ecuador. Diseño y construyo sistemas de IA (agentes, gateways MCP, evaluación) y la arquitectura cloud que los lleva a producción.",
     short: "Sistemas de IA · arquitectura de software y cloud. Quito, Ecuador.",
     imageAlt: "Andres Ortiz — Reel de sistemas 2026: una estatua en dithering y el nombre en tipografía condensada gigante.",
     skip: "Saltar al contenido",
@@ -991,10 +1085,10 @@ const es: Content = {
 
   hud: {
     reel: "Reel de sistemas — 2026",
-    bar: "Compás",
+    menu: "Menú",
     index: "Índice de escenas",
     close: "Cerrar [esc]",
-    openIndex: "Abrir el índice de escenas",
+    openIndex: "Menú: índice de escenas",
     cursorIndex: "Índice",
     cursorClose: "Cerrar",
     cutTo: "Ir a",
@@ -1039,7 +1133,6 @@ const es: Content = {
     sr: "Sistemas, no demos.",
     caption:
       "Agentes, servidores y gateways MCP, gobernanza de herramientas, presupuestos de contexto, evaluación que puede fallar — diseñados como sistemas, no como demos.",
-    word: "Palabra",
   },
 
   record: {
@@ -1048,6 +1141,7 @@ const es: Content = {
     fact: "Dato",
     source: "Fuente",
     bytes: " bytes",
+    units: ["1 cuadro = 1 test", "1 cuadro = 1 test", "1 cuadro = 1 byte", "1 cuadro = 1 contrato", "100 cuadros = 1 núcleo de CPU"],
     facts: [
       "tests unitarios que custodian un mundo generado, no escrito a mano",
       "tests escritos primero y en verde en conduit, el data plane en Rust, al cerrar la Fase 0",
@@ -1119,6 +1213,7 @@ const es: Content = {
         id: "sovran",
         name: "Sovran",
         tagline: "Configurador 3D para un estudio de arquitectura de lujo en Londres",
+        short: "Configurador 3D de casas para un estudio en Londres",
         year: "2026",
         context: "Trabajo para cliente",
         state: "Entregado · auth y modelos guardados en ago 2026",
@@ -1376,15 +1471,8 @@ const es: Content = {
     packetLabel: "Diagrama del paquete de tarea",
     note:
       "NOCLIP se construyó con cinco flujos paralelos — generación de niveles, el pipeline de post de la videocámara, audio, entidades e interfaz — cada uno contra su propio harness de desarrollo. Las pasadas de verificación marcaron: soft-lock del log · enlaces de semilla · ambiente del Lessee · ritmo · línea de visión.",
-    packet: packet({
-      objective: "OBJETIVO",
-      files: "ARCHIVOS A CREAR / TOCAR",
-      consumed: "CONTRATOS CONSUMIDOS",
-      produced: "CONTRATOS PRODUCIDOS",
-      tdd: "TDD: test primero · verlo fallar · código mínimo · verde",
-      verify: "COMANDO DE VERIFICACIÓN",
-      accept: "CRITERIOS DE ACEPTACIÓN",
-    }),
+    packet: packet(packetEs),
+    packetNarrow: packetNarrow(packetEs),
     practices: [
       { title: "Spec antes que código", body: "Lluvia de ideas → una spec aprobada → un plan por fases de tareas TDD pequeñas. El plan es el punto de entrada de cualquier sesión nueva, humana o de agente." },
       { title: "Un agente nuevo por tarea", body: "Cada tarea va a un subagente nuevo solo con su paquete, y luego pasa por una revisión en dos etapas antes de empezar la siguiente." },
@@ -1392,6 +1480,69 @@ const es: Content = {
       { title: "Los agentes necesitan ojos", body: "Playwright con semillas fijas y rutas guionadas: capturas, logs de FPS y un hook de depuración para que los agentes verifiquen lo que construyeron." },
       { title: "Dos agentes, una pregunta", body: "Para problemas de diseño abiertos, pasadas de investigación independientes de distintos agentes sobre el mismo build — y luego una síntesis en contratos." },
       { title: "La memoria es un archivo", body: "Las lecciones van a NOTES.md — una por entrada, actualizada en vez de duplicada — y CLAUDE.md / AGENTS.md viven en cada repositorio." },
+    ],
+  },
+
+  site: {
+    nav: "Sitio",
+    reel: "Reel",
+    work: "Proyectos",
+    about: "Sobre mí",
+    breadcrumb: "Ruta de navegación",
+    footer: "Todas las páginas",
+    contact: "Escríbeme",
+  },
+
+  index: {
+    seoTitle: "Proyectos de IA, agentes, MCP, cloud y 3D",
+    seoDescription:
+      "Seis casos de Andres Ortiz: un gateway MCP en Rust, un agente DevOps que escribe Terraform, un configurador 3D, un juego de terror generado y más.",
+    title: "Proyectos",
+    lede: "Seis expedientes: cuál era el problema, cómo está construido el sistema y qué salió de ahí. Dos son prototipos de investigación con un paper detrás; uno está en manos de un cliente.",
+    open: "Abrir",
+  },
+
+  about: {
+    seoTitle: "Sobre mí: ingeniero de software en Quito",
+    seoDescription:
+      "Quién es Andres Ortiz: ingeniero de software en Quito, AWS Solutions Architect, creador de agentes de IA, gateways MCP y sistemas cloud. Stack, investigación y contacto.",
+    title: ["Sobre", "mí"],
+    lede: "Soy Andres Ortiz, ingeniero de software en Quito, Ecuador. Diseño y construyo sistemas de IA, y la arquitectura de software y cloud que los lleva a producción.",
+    photoAlt: "Retrato de Andres Ortiz, ingeniero de software, con lentes redondos bajo luz roja",
+    bioTitle: "Bio corta",
+    bioNote: "Para una presentación, una charla o una referencia.",
+    bio: "Andres Ortiz es ingeniero de software en Quito, Ecuador. Diseña y construye sistemas de IA: agentes, gateways MCP y evaluación, y la arquitectura cloud que los sostiene. Tiene la certificación AWS Solutions Architect, es GitHub Campus Expert y ha publicado investigación sobre IA generativa para DevOps.",
+    offersTitle: "Qué hago",
+    workTitle: "Qué he construido",
+    allWork: "Ver todos los proyectos",
+    credentialsTitle: "Credenciales",
+    researchTitle: "Investigación",
+    faqTitle: "Preguntas",
+    faq: [
+      {
+        q: "¿Qué tipo de trabajo buscas?",
+        a: "Equipos que construyan sistemas de IA que tengan que funcionar en producción, donde la arquitectura, la nube y la IA no se pueden separar.",
+      },
+      {
+        q: "¿Desde dónde trabajas y en qué horario?",
+        a: "Desde Quito, Ecuador, en UTC−5 todo el año: la misma hora que Nueva York en invierno, una menos en verano. Trabajo en español o en inglés.",
+      },
+      {
+        q: "¿Con qué tecnologías trabajas?",
+        a: "Rust, Python y TypeScript. React, Next.js y Three.js. Postgres con pgvector y Supabase. AWS con Terraform, y Docker. Go con Kafka, y microservicios en Java 17. Cada una está en un proyecto de este sitio.",
+      },
+      {
+        q: "¿Qué es Quipu?",
+        a: "Mi propio producto, en progreso: un gateway empresarial para activos de IA. Un data plane en Rust es la única entrada MCP, y cada identidad recibe solo las herramientas y el contexto que le corresponden. La Fase 0 está completa; las fases 1 a 8 están diseñadas.",
+      },
+      {
+        q: "¿Cómo usas la IA para construir software?",
+        a: "Con un harness alrededor: primero una spec aprobada, un agente nuevo por tarea, tests que pueden fallar y evidencia antes de dar algo por terminado.",
+      },
+      {
+        q: "¿Has publicado investigación?",
+        a: "Sí. “IA Generativa: una nueva frontera en la automatización DevOps” se publicó en 2024 (ESPE), y en 2023 fue aceptado un paper sobre generación de código desde interfaces visuales mediante LLMs.",
+      },
     ],
   },
 
@@ -1449,7 +1600,6 @@ const es: Content = {
     play: "Reproducir",
     pause: "Pausa",
     replay: "Verla otra vez",
-    previous: "Toma anterior",
     next: "Toma siguiente",
     skip: "Ir al resumen",
     takes: "Tomas",

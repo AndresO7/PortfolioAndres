@@ -96,6 +96,8 @@ export function CutLink({ big, small, href, ...rest }: Omit<ComponentProps<typeo
   const router = useRouter();
   return (
     <Link
+      // prefetching the reel would also fetch its statue, on pages that never show it
+      prefetch={/^\/(es)?(#|$)/.test(href) ? false : undefined}
       {...rest}
       href={href}
       onClick={(e) => {

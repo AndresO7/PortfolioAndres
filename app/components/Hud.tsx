@@ -7,7 +7,7 @@ import { ScrollTrigger } from "../lib/gsap";
 import { setLocale, syncLocaleToPath, useLocale, useT } from "../lib/i18n";
 import { pause, SECONDS_PER_SCREEN, togglePlay, usePlaying } from "../lib/player";
 import { BEAT_MS, reel, scrollToSection, when } from "../lib/reel";
-import { casePath, homePath, LOCALE_NAMES } from "../lib/site";
+import { aboutPath, casePath, homePath, LOCALE_NAMES, workPath } from "../lib/site";
 import { sound } from "../lib/sound";
 import { cut, CutLink } from "./Cut";
 import { DirectorButton } from "./director/Director";
@@ -39,7 +39,6 @@ export function Hud() {
   const fps = useRef<HTMLSpanElement>(null);
   const sceneNum = useRef<HTMLSpanElement>(null);
   const sceneLabel = useRef<HTMLSpanElement>(null);
-  const bar = useRef<HTMLSpanElement>(null);
   const beats = useRef<HTMLSpanElement[]>([]);
   const hudRoot = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
@@ -110,7 +109,6 @@ export function Hud() {
           scene.current = idx;
           if (sceneNum.current) sceneNum.current.textContent = pad(idx + 1);
           if (sceneLabel.current) sceneLabel.current.textContent = `— ${labels.current.scenes[id]}`;
-          if (bar.current) bar.current.textContent = `${labels.current.hud.bar} ${pad(idx + 1)}/${pad(sceneIds.length)}`;
         }
       }
 
@@ -212,6 +210,8 @@ export function Hud() {
     <>
       <div
         ref={hudRoot}
+        // readouts, not content: keep timecodes out of search snippets
+        data-nosnippet
         className={`hud pointer-events-none fixed inset-0 z-[80] transition-opacity duration-700 ${
           visible ? "opacity-100" : "opacity-0"
         }`}
@@ -222,51 +222,55 @@ export function Hud() {
 
         <div className="hud-c absolute left-0 top-0" data-corner="tl" data-tone="dark">
           <span className="crop tl" style={{ top: 20, left: 20 }} />
-          <div className="absolute left-[46px] top-[34px] flex items-center gap-6 whitespace-nowrap md:left-[64px] md:gap-10">
-            <span className="mono font-bold">Andres Ortiz</span>
-            <span className="mono hidden opacity-70 md:inline">{t.hud.reel}</span>
-            <span className="mono hidden items-center gap-2 lg:inline-flex" aria-hidden>
-              <span className="rec-dot inline-block h-[7px] w-[7px] rounded-full bg-signal" />
-              <span className="opacity-80">REC</span>
+          <div className="absolute left-[46px] top-[32px] flex items-center gap-6 whitespace-nowrap md:left-[64px] md:gap-8">
+            <span className="mono flex items-center gap-[10px] font-bold">
+              <span className="rec-dot inline-block h-[9px] w-[9px] rounded-full bg-signal max-md:hidden" aria-hidden />
+              Andres Ortiz
             </span>
+            <span className="mono hidden opacity-80 lg:inline">{t.hud.reel}</span>
           </div>
         </div>
 
         <div className="hud-c absolute inset-x-0 top-0 max-xl:hidden" data-corner="tc" data-tone="dark">
-          <DirectorButton className="mono pointer-events-auto absolute left-1/2 top-[30px] flex -translate-x-1/2 items-center gap-3 whitespace-nowrap border-[1.5px] border-current px-3 py-[3px] font-bold transition-colors hover:border-acid hover:bg-acid hover:text-ink">
+          {/* its own ground: the stage under it can be half ink, half paper */}
+          <DirectorButton className="mono pointer-events-auto absolute left-1/2 top-[27px] flex -translate-x-1/2 items-center gap-3 whitespace-nowrap border-2 border-acid bg-ink px-4 py-[4px] font-bold text-acid transition-colors hover:bg-acid hover:text-ink">
             {t.director.heroKicker} {t.director.open}
           </DirectorButton>
         </div>
 
         <div className="hud-c absolute right-0 top-0" data-corner="tr" data-tone="dark">
           <span className="crop tr" style={{ top: 20, right: 20 }} />
-          <div className="absolute right-[46px] top-[30px] flex items-center gap-4 whitespace-nowrap md:right-[64px] md:gap-6">
+          <div className="absolute right-[42px] top-[28px] flex items-center gap-3 whitespace-nowrap md:right-[64px] md:gap-5">
             <LangToggle locale={locale} hrefs={hrefs} onPick={switchTo} label={t.lang.label} />
+            <span className="mono hidden font-bold md:inline" aria-hidden>
+              <span ref={sceneNum}>01</span>{" "}
+              <span ref={sceneLabel}>— {t.scenes.title}</span>
+            </span>
             <button
               ref={opener}
               type="button"
               onClick={() => setMenu(true)}
-              className="mono pointer-events-auto flex items-center gap-3 px-1 py-1 font-bold"
+              className="hud-button mono pointer-events-auto flex items-center gap-2 border-[1.5px] border-current px-[10px] py-[3px] font-bold transition-colors"
               data-cursor={t.hud.cursorIndex}
               aria-label={t.hud.openIndex}
               aria-expanded={menu}
             >
-              <span ref={sceneNum}>01</span>
-              <span ref={sceneLabel} className="hidden sm:inline">
-                — {t.scenes.title}
+              {t.hud.menu}
+              <span className="flex flex-col gap-[3px]" aria-hidden>
+                <i className="block h-[2px] w-[14px] bg-current" />
+                <i className="block h-[2px] w-[14px] bg-current" />
               </span>
-              <span className="inline-block border-[1.5px] border-current px-[5px] leading-[14px]">+</span>
             </button>
           </div>
         </div>
 
         <div className="hud-c absolute bottom-0 left-0 right-0" data-corner="bl" data-tone="dark">
           <span className="crop bl" style={{ bottom: 20, left: 20 }} />
-          <div className="absolute bottom-[30px] left-[42px] flex items-center gap-3 whitespace-nowrap md:left-[60px] md:gap-5">
+          <div className="absolute bottom-[26px] left-[42px] flex items-center gap-1 whitespace-nowrap md:left-[60px] md:gap-6">
             <button
               type="button"
               onClick={togglePlay}
-              className="mono pointer-events-auto flex items-center gap-2 px-1 py-[3px] font-bold"
+              className="mono pointer-events-auto flex h-9 min-w-11 items-center gap-[10px] px-1 font-bold"
               aria-label={playing ? t.hud.pause : t.hud.play}
               data-cursor={playing ? t.hud.pause : t.hud.play}
               data-play
@@ -278,9 +282,9 @@ export function Hud() {
               <span ref={timecode} className="font-bold">
                 00:00:00:00
               </span>{" "}
-              <span ref={total} className="hidden opacity-70 md:inline" />
+              <span ref={total} className="hidden opacity-80 md:inline" />
             </span>
-            <span ref={fps} className="mono hidden opacity-70 tabular-nums lg:inline" aria-hidden>
+            <span ref={fps} className="mono hidden opacity-80 tabular-nums lg:inline" aria-hidden>
               60 FPS
             </span>
           </div>
@@ -289,11 +293,8 @@ export function Hud() {
 
         <div className="hud-c absolute bottom-0 right-0" data-corner="br" data-tone="dark">
           <span className="crop br" style={{ bottom: 20, right: 20 }} />
-          <div className="absolute bottom-[32px] right-[46px] flex items-center gap-4 whitespace-nowrap md:right-[64px] md:gap-10">
+          <div className="absolute bottom-[26px] right-[46px] flex items-center gap-4 whitespace-nowrap md:right-[64px] md:gap-7">
             <SoundToggle t={t} />
-            <span className="mono hidden opacity-70 lg:inline" aria-hidden>
-              128 BPM
-            </span>
             <span className="hidden gap-[5px] sm:flex" aria-hidden>
               {[0, 1, 2, 3].map((i) => (
                 <span
@@ -304,9 +305,6 @@ export function Hud() {
                   className="beat inline-block h-[10px] w-[10px] border-[1.5px] border-current"
                 />
               ))}
-            </span>
-            <span ref={bar} className="mono hidden font-bold min-[380px]:inline" aria-hidden>
-              {t.hud.bar} 01/{pad(sceneIds.length)}
             </span>
           </div>
         </div>
@@ -367,8 +365,25 @@ export function Hud() {
               data-cursor={t.director.cursorOpen}
             >
               <span className="mono mb-2 block font-bold">{t.director.heroKicker}</span>
-              {t.director.open} →
+              {t.director.open}&nbsp;→
             </button>
+            <ul className="mb-8 grid grid-cols-2 gap-2">
+              {[
+                [aboutPath(locale), t.site.about],
+                [workPath(locale), t.site.work],
+              ].map(([href, label]) => (
+                <li key={href}>
+                  <CutLink
+                    href={href}
+                    big={label}
+                    small={t.hud.reel}
+                    className="display block border-2 border-ink px-3 py-3 text-[24px] leading-none transition-colors hover:bg-ink hover:text-acid"
+                  >
+                    {label}
+                  </CutLink>
+                </li>
+              ))}
+            </ul>
             <p className="mono mb-2 font-bold">{t.hud.cases}</p>
             <ul className="border-b-2 border-ink">
               {t.work.projects.map((p) => (

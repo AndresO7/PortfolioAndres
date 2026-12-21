@@ -51,19 +51,17 @@ export function Method() {
   return (
     <section id="method" ref={section} data-scene="method" data-tone="volt" data-flow="read" className="relative bg-volt pb-[14vh] pt-[16vh] text-paper">
       <div className="shell">
-        <div className="mono mb-6 flex items-center gap-4">
-          <span className="bg-paper px-2 py-[2px] font-bold text-volt">06</span>
+        <div className="kicker mb-6">
+          <span className="bg-paper px-[10px] py-[1px] font-bold text-volt">06</span>
           <span className="font-bold">{m.kicker}</span>
-          <span className="opacity-70">{m.question}</span>
+          <span>{m.question}</span>
         </div>
 
         {/* the top padding leaves room for accents (MÉTODO) inside the clipping box */}
         <div className="overflow-hidden">
           <h2 ref={title} style={{ fontSize: "20vw" }} className="display relative whitespace-nowrap pt-[0.16em] leading-[0.8]">
             <Letters text={m.title} />
-            <span ref={ghost} className="invisible absolute left-0 top-0 [font-stretch:94%]" aria-hidden>
-              {m.title}
-            </span>
+            <span ref={ghost} data-ch={m.title} className="invisible absolute left-0 top-0 [font-stretch:94%]" aria-hidden />
           </h2>
         </div>
 
@@ -73,22 +71,22 @@ export function Method() {
           {m.steps.map((s, i) => (
             <li key={i} className="method-row relative grid gap-6 pb-14 pt-6 md:grid-cols-12 md:gap-8">
               <span className="method-rule absolute inset-x-0 top-0 h-[2px] origin-left bg-paper" />
-              <span className="mono font-bold md:col-span-1">{String(i + 1).padStart(2, "0")}</span>
-              <h3 className="method-q display overflow-hidden pb-[0.08em] pt-[0.16em] text-[clamp(44px,5.6vw,96px)] leading-[0.86] md:col-span-5">
+              <span className="mono-lg font-bold md:col-span-1">{String(i + 1).padStart(2, "0")}</span>
+              <h3 className="method-q display overflow-hidden pb-[0.08em] pt-[0.16em] text-[clamp(44px,5.4vw,108px)] leading-[0.98] md:col-span-5">
                 <Letters text={s.question} />
               </h3>
               <div className="min-w-0 md:col-span-6">
-                <p className="method-in display text-[clamp(24px,2.3vw,38px)] leading-[0.95] text-acid">{s.principle}</p>
-                <p className="method-in mt-4 max-w-[58ch] text-[16px] leading-relaxed text-paper/85 md:text-[17px]">{s.body}</p>
+                <p className="method-in display text-[clamp(26px,2.5vw,48px)] leading-[0.98] text-acid">{s.principle}</p>
+                <p className="method-in copy mt-4 max-w-[62ch]">{s.body}</p>
                 <blockquote className="method-quote mt-6 border-2 border-ink bg-ink p-5 text-paper md:p-6">
                   <p className="lede">“{s.quote}”</p>
-                  <p className="mono mt-3 normal-case italic tracking-normal opacity-70">{s.aside}</p>
+                  <p className="copy mt-2 italic opacity-80">{s.aside}</p>
                   {s.code && (
-                    <code className="mono mt-4 block overflow-x-auto whitespace-pre border-t-2 border-paper/15 pt-3 normal-case tracking-normal text-acid">
+                    <code className="mono-lg mt-4 block overflow-x-auto whitespace-pre border-t-2 border-paper/15 pt-3 normal-case tracking-normal text-acid">
                       $ {s.code}
                     </code>
                   )}
-                  <cite className="mono mt-4 block not-italic opacity-65">{s.source}</cite>
+                  <cite className="mono mt-4 block not-italic opacity-80">{s.source}</cite>
                 </blockquote>
               </div>
             </li>

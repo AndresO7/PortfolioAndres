@@ -67,16 +67,14 @@ export function CaseStage({
           <img src={`/figures/${id}.png`} alt={figure} className="h-full w-full object-contain" />
         </noscript>
       </div>
-      <p className="mono pointer-events-none absolute right-[var(--gutter)] top-[88px] max-w-[60vw] text-right md:top-[100px]">
+      <p className="mono pointer-events-none absolute left-[var(--gutter)] top-[134px] max-w-[84vw] md:left-auto md:right-[var(--gutter)] md:top-[100px] md:max-w-[60vw] md:text-right">
         <span className="block text-acid">{figure}</span>
-        {live && <span className="block opacity-70">{drag}</span>}
+        {live && <span className="block opacity-80">{drag}</span>}
       </p>
       <div className="shell pointer-events-none absolute inset-x-0 bottom-[84px]">
         <div ref={title} style={{ fontSize: `min(44svh, ${(180 / name.length).toFixed(1)}vw)` }} className="display relative whitespace-nowrap" aria-hidden>
           <Letters text={name} />
-          <span ref={ghost} className="invisible absolute left-0 top-0 [font-stretch:62%]">
-            {name}
-          </span>
+          <span ref={ghost} data-ch={name} className="invisible absolute left-0 top-0 [font-stretch:62%]" />
         </div>
       </div>
     </>

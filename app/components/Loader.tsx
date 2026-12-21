@@ -108,6 +108,7 @@ export function Loader() {
   return (
     <div
       ref={root}
+      data-nosnippet
       className="slate fixed inset-0 z-[110] flex flex-col bg-ink text-paper"
       style={{ clipPath: "inset(0% 0% 0% 0%)" }}
       role="status"
@@ -141,11 +142,11 @@ export function Loader() {
         {/* slate */}
         <div className="mono mt-3 grid grid-cols-3 border-2 border-paper/90 border-t-0 md:grid-cols-6">
           <div className={`${cell} col-span-3 md:col-span-4`}>
-            <span className="block opacity-50">{t.loader.prod}</span>
+            <span className="block opacity-80">{t.loader.prod}</span>
             <span className="block font-bold">{t.loader.prodValue}</span>
           </div>
           <div className={`${cell} col-span-3 border-l-0 md:col-span-2 md:border-l-2`}>
-            <span className="block opacity-50">{t.loader.director}</span>
+            <span className="block opacity-80">{t.loader.director}</span>
             <span className="block font-bold">A. Ortiz</span>
           </div>
           {[
@@ -157,7 +158,7 @@ export function Loader() {
             [t.loader.date, "----.--.--"],
           ].map(([k, v], i) => (
             <div key={i} className={`${cell} ${i % 3 === 0 ? "" : "border-l-2"} ${i === 3 ? "md:border-l-2" : ""}`}>
-              <span className="block opacity-50">{k}</span>
+              <span className="block opacity-80">{k}</span>
               <span ref={i === 5 ? date : undefined} className="block font-bold tabular-nums">
                 {v}
               </span>
@@ -166,9 +167,9 @@ export function Loader() {
         </div>
       </div>
 
-      <div className="shell relative mt-auto flex items-end justify-between gap-6 pb-[26px]">
+      <div className="shell relative mt-auto flex h-[calc(min(38vw,52vh)*.8+26px)] min-h-[190px] items-end justify-between gap-6 pb-[26px]">
         <div className="mono mb-3 flex max-w-[46%] flex-col gap-1">
-          <span className="opacity-50">{t.loader.status}</span>
+          <span className="opacity-80">{t.loader.status}</span>
           <span ref={status} className="font-bold">
             {t.loader.lines[0]}
           </span>

@@ -1,8 +1,7 @@
 # Andres Ortiz — Systems Reel 2026
 
 A brutalist, motion-first portfolio. The page is cut like a motion reel: a
-viewfinder HUD (scroll-driven timecode, live FPS, a 128 BPM beat, scene
-counter), eleven scenes and one continuous scroll. It also plays like one: press
+viewfinder HUD (scroll-driven timecode, live FPS, a 128 BPM beat), eleven scenes and one continuous scroll. It also plays like one: press
 play and it runs by itself, with a chapter timeline and ← / → between scenes.
 
 And it re-edits itself. **Director's cut** reads a job post and cuts a film of
@@ -37,7 +36,8 @@ Every `proof` should be something the rest of the site, or a repository, backs u
 
 Next.js 16 (App Router) · React 19 · Three.js via React Three Fiber + drei ·
 GSAP ScrollTrigger · Lenis · Tailwind CSS 4 · Archivo (variable width 62–125%)
-and JetBrains Mono, self-hosted through Fontsource.
+and JetBrains Mono, self-hosted in `public/fonts` (SIL Open Font License) and
+preloaded.
 
 ## Scenes
 
@@ -45,8 +45,8 @@ and JetBrains Mono, self-hosted through Fontsource.
 |---|-------|------------|
 | 00 | Slate loader | Clapperboard counts to 100 while the statue and fonts load, claps, wipes up |
 | 01 | Title | 1-bit Bayer-dithered statue that flies together out of 87,547 triangles and turns to dust as you scroll; text rings, name stretching 125% → 62% |
-| 02 | Kinetic type | Seven rows of one word; scroll velocity drives skew and an SVG motion blur |
-| 03 | The record | Odometer digits scrubbed by scroll, vertical motion blur |
+| 02 | Kinetic type | "Systems, not demos." in three colour bands; scroll hands the height of the frame from one word to the next |
+| 03 | The record | One number per screen, drawn one square per unit (363 tests, 300 bytes…); the squares move away from the pointer |
 | 04 | Profile | Halftone portrait shader with an RGB-split lens under the pointer |
 | 05 | Selected work | Pinned stage with six procedural 3D figures (khipu, seeded maze, house, apply grid, UI layers, service mesh) |
 | 06 | Method | Variable-font width wave on the title |
@@ -72,12 +72,37 @@ All copy lives in `app/lib/content.ts` as two dictionaries; `es` is typed as
 | Route | |
 |-------|---|
 | `/`, `/es` | the reel |
-| `/work/[slug]`, `/es/proyectos/[slug]` | a case file per project, with its own share card |
+| `/work`, `/es/proyectos` | every project on one page |
+| `/work/[slug]`, `/es/proyectos/[slug]` | a case file per project |
+| `/about`, `/es/sobre-mi` | who, what, credentials, research, questions and a short bio |
+| `/cards/[slug].[en\|es].png` | the share card of each case file |
 | `/sitemap.xml`, `/robots.txt`, `/manifest.webmanifest`, `/llms.txt` | generated from the same content |
 
 Every page has its own title, description, canonical, `hreflang` pair and JSON-LD
-(`app/lib/seo.ts`). The public address comes from Vercel's production domain at
-build time; set `NEXT_PUBLIC_SITE_URL` to override it.
+(`app/lib/seo.ts`).
+
+**The address** lives in `site.config.mjs`: `https://andres-o.is-a.dev`, or
+`NEXT_PUBLIC_SITE_URL` when it is set. Hosts listed there as old redirect to it
+with a 308, so search engines only ever see one site. After changing the domain,
+add the previous one to `OLD_HOSTS`.
+
+**Search consoles.** Set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`
+to the codes each console gives for the "HTML tag" method and redeploy, then
+submit `/sitemap.xml` in both.
+
+**After publishing changes**, set `UPDATED` in `app/lib/site.ts` (the sitemap and
+the structured data read it) and, once the deploy is live, run
+`npm run indexnow` to tell Bing, Yandex and others which pages to read again.
+
+**Text split for animation** (`Letters`, ghosts, digit strips) is painted from
+`data-ch` attributes, and the real sentence sits beside it once, so crawlers and
+screen readers get words rather than loose letters.
+
+## Type
+
+Sizes are set once, in `@layer components` of `app/globals.css`: `.copy` for
+running text (16–21px), `.lede`, `.mono` for labels (never under 12.5px),
+`.display` and `.display-wide`. Tailwind utilities can override them.
 
 ## Sound
 
@@ -92,7 +117,8 @@ kinetic-type word, odometer ticks, the overflow alarm and the language wipe.
 
 - `app/lib/content.ts` — all copy, in English and Spanish
 - `app/lib/i18n.tsx` — the language store (`useT()`, `setLocale()`)
-- `app/lib/site.ts`, `seo.ts` — addresses, metadata and structured data
+- `site.config.mjs` — the public address, old hosts and the IndexNow key
+- `app/lib/site.ts`, `seo.ts` — routes, dates, metadata and structured data
 - `app/lib/player.ts` — play / pause for the whole page
 - `app/lib/brief.ts` — reads a job post and picks the takes
 - `app/lib/sound.ts` — the Web Audio engine (`sound.toggle()`, one-shots, the click track)
@@ -101,9 +127,10 @@ kinetic-type word, odometer ticks, the overflow alarm and the language wipe.
 - `app/components/director/` — the director's cut: brief, scan, film, shot list
 - `app/lib/reel.ts` — shared scroll/pointer state, the beat clock, one-shot signals
 - `app/components/sections/` — one file per scene
-- `app/components/case/` — case files
+- `app/components/case/`, `pages/` — case files; the projects and about pages
+- `app/components/hud/` — the timeline, switches, and `PageHud` for every page that isn't the reel
 - `app/components/three/` — WebGL: hero, portrait and work canvases, shared dither shaders, and the point stage that turns words into figures (`PointStage.tsx`, `pointClouds.ts`)
-- `public/og.png`, `public/figures/` — the share card, and stills of every figure for browsers without WebGL
+- `public/og.png`, `og-es.png`, `public/figures/` — the share card in each language, and stills of every figure for browsers without WebGL
 - `public/statue.glb` — the statue, textures stripped, simplified to ~88k triangles and meshopt-compressed (375 KB)
 
 Every canvas stops rendering when it leaves the viewport or is covered, and drops its resolution if the machine can't hold 40 FPS. `prefers-reduced-motion` turns off smooth scrolling and the scroll-driven type animations, and takes the director's cut straight to its shot list. Without WebGL, stills stand in for the 3D.

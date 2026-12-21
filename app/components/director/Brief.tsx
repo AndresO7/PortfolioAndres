@@ -37,7 +37,7 @@ export function Brief({ text, onText, onRun }: { text: string; onText: (v: strin
           </span>
         ))}
       </h2>
-      <p className="booth-in max-w-[46ch] text-[clamp(16px,1.25vw,20px)] leading-snug" style={{ ["--i" as string]: 2 }}>
+      <p className="booth-in max-w-[46ch] text-[clamp(17px,1.35vw,25px)] leading-snug" style={{ ["--i" as string]: 2 }}>
         {d.lede}
       </p>
 
@@ -61,10 +61,10 @@ export function Brief({ text, onText, onRun }: { text: string; onText: (v: strin
           aria-invalid={!!problem}
           maxLength={20000}
           spellCheck={false}
-          className="block h-[clamp(96px,19svh,220px)] w-full resize-none border-2 border-paper bg-ink/85 p-4 text-[clamp(16px,1.3vw,20px)] leading-snug text-paper placeholder:text-paper/55"
+          className="block h-[clamp(96px,19svh,220px)] w-full resize-none border-2 border-paper bg-ink/85 p-4 text-[clamp(16px,1.3vw,20px)] leading-snug text-paper placeholder:text-paper/75"
         />
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <p id="brief-note" className="mono opacity-75">
+          <p id="brief-note" className="mono opacity-80">
             {d.privacy}
           </p>
           <p role="alert" className="mono font-bold text-acid">

@@ -29,7 +29,7 @@ export function LangToggle({
           href={hrefs[l]}
           hrefLang={l}
           lang={l}
-          aria-label={LOCALE_NAMES[l]}
+          aria-label={`${l.toUpperCase()} — ${LOCALE_NAMES[l]}`}
           aria-current={l === locale ? "true" : undefined}
           onClick={(e) => {
             if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -39,7 +39,7 @@ export function LangToggle({
             rememberLocale(l);
             cut({ big: l.toUpperCase(), small: LOCALE_NAMES[l], navigates: true, act: () => window.location.assign(hrefs[l]) });
           }}
-          className="lang-btn mono px-[6px] font-bold leading-[18px] transition-colors"
+          className="lang-btn mono px-2 py-[3px] font-bold leading-[1.5] transition-colors"
           data-cursor={LOCALE_NAMES[l]}
         >
           {l.toUpperCase()}

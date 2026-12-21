@@ -51,7 +51,7 @@ export function Sheet({
           {cut.skills.length}/{asked}
         </span>{" "}
         {d.matched}
-        <span className="opacity-70"> — {title}</span>
+        <span className="opacity-80"> — {title}</span>
       </p>
 
       <div className="mt-8 flex flex-wrap gap-3">
@@ -82,9 +82,9 @@ export function Sheet({
               <span className="mono pt-[5px] font-bold tabular-nums">{String(i + 1).padStart(2, "0")}</span>
               <h3 className="display text-[clamp(26px,2.1vw,34px)] leading-[0.92]">{take.label}</h3>
               <div>
-                <p className="text-[clamp(15px,1.1vw,18px)] leading-snug">{take.proof}</p>
+                <p className="copy leading-[1.4]">{take.proof}</p>
                 <p className="mono mt-2 flex flex-wrap gap-x-5 gap-y-1">
-                  <span className="opacity-75">{take.source}</span>
+                  <span className="opacity-80">{take.source}</span>
                   {project && name && (
                     <CutLink href={casePath(locale, project)} big={name} small={d.caseFile} className="border-b-2 border-current font-bold text-volt">
                       {d.caseFile} — {name} →
@@ -100,7 +100,7 @@ export function Sheet({
       {cut.off.length > 0 && (
         <section className="mt-10">
           <h3 className="display text-[clamp(30px,2.8vw,48px)] leading-[0.9]">{d.offTitle}</h3>
-          <p className="mt-3 max-w-[52ch] leading-snug">{d.offNote}</p>
+          <p className="copy mt-3 max-w-[56ch] leading-[1.4]">{d.offNote}</p>
           <ul className="mt-4 flex flex-wrap gap-2">
             {cut.off.map((label) => (
               <li key={label} className="chip border-dashed">

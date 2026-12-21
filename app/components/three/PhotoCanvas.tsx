@@ -80,7 +80,7 @@ const fragment = /* glsl */ `
 `;
 
 function Halftone({ reveal }: { reveal: RefObject<number> }) {
-  const texture = useTexture("/me.png");
+  const texture = useTexture("/andres-ortiz.webp");
   const size = useThree((s) => s.size);
   const dpr = useThree((s) => s.viewport.dpr);
   const gl = useThree((s) => s.gl);
@@ -156,7 +156,7 @@ function Halftone({ reveal }: { reveal: RefObject<number> }) {
 }
 
 export default function PhotoCanvas({ reveal, active }: { reveal: RefObject<number>; active: boolean }) {
-  if (!hasWebGL()) return <Image src="/me.png" alt="" fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />;
+  if (!hasWebGL()) return <Image src="/andres-ortiz.webp" alt="" fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />;
   return (
     <AdaptiveCanvas
       active={active}

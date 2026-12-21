@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { recordValues as records } from "../../lib/content";
 import { useT } from "../../lib/i18n";
 import { useInView, usePinProgress } from "../../lib/hooks";
-import { easeInOutCubic, range } from "../../lib/reel";
+import { clamp, easeInOutCubic, range, reel, shotY } from "../../lib/reel";
 import { sound } from "../../lib/sound";
+import { Tally } from "./Tally";
 
 const COLS = 3;
 /** strip order: blank, 0…9 */
@@ -16,10 +17,12 @@ const digitsOf = (n: number) => {
   return Array.from(s).map((c) => (c === " " ? 0 : Number(c) + 1));
 };
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
 /**
- * Scene 03 — the record. One real number per screen, set enormous in volt
- * blue on paper. The digits are odometer strips scrubbed by scroll, with a
- * vertical motion blur proportional to how fast they roll.
+ * Scene 03 — the record. One real number at a time: set enormous on odometer
+ * strips, drawn next to it as the things it counts, and explained in a sentence.
+ * The five facts double as tabs.
  */
 export function Record() {
   const section = useRef<HTMLElement>(null);
@@ -27,7 +30,7 @@ export function Record() {
   const cols = useRef<HTMLDivElement[]>([]);
   const unitRef = useRef<HTMLSpanElement>(null);
   const blur = useRef<SVGFEGaussianBlurElement>(null);
-  const bar = useRef<HTMLDivElement>(null);
+  const fills = useRef<(HTMLSpanElement | null)[]>([]);
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
   const inView = useInView(section, "100px");
@@ -74,13 +77,24 @@ export function Record() {
         const show = u ? range(local, 0.2, 0.4) : 0;
         unitRef.current.style.transform = `scaleY(${i === 0 ? (u ? 1 : 0) : show})`;
       }
-      if (bar.current) bar.current.style.transform = `scaleX(${progress.current})`;
+      fills.current.forEach((f, k) => {
+        if (f) f.style.transform = `scaleX(${clamp(p - k)})`;
+      });
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
   }, [inView, progress]);
 
+  const jump = (i: number) => {
+    const el = section.current;
+    if (!el) return;
+    const y = shotY(el, i, records.length);
+    if (reel.lenis) reel.lenis.scrollTo(y, { duration: 1 });
+    else window.scrollTo({ top: y });
+  };
+
+  const nameOf = (id: string) => t.work.projects.find((p) => p.id === id)?.name;
   const rec = records[active];
   const fact = t.record.facts[active];
 
@@ -99,24 +113,16 @@ export function Record() {
         </filter>
       </svg>
 
-      <div className="sticky top-0 flex h-[100svh] flex-col overflow-hidden">
-        <div className="shell flex items-start justify-between gap-6 pt-[100px] md:pt-[104px]">
-          <div className="mono flex max-w-[40ch] flex-col gap-1">
-            <h2 className="font-bold">{t.record.title}</h2>
-            <span className="opacity-70">{t.record.sub}</span>
-          </div>
-          <div className="mono whitespace-nowrap text-right">
-            <span className="block font-bold tabular-nums">
-              {t.record.fact} {String(active + 1).padStart(2, "0")}/{String(records.length).padStart(2, "0")}
-            </span>
-            <span className="block opacity-70">{rec.asOf}</span>
-          </div>
+      <div className="sticky top-0 flex h-[100svh] flex-col overflow-hidden pb-[84px] pt-[84px] md:pt-[96px]">
+        <div className="shell flex flex-wrap items-baseline gap-x-5 gap-y-1">
+          <h2 className="display text-[clamp(26px,2.5vw,46px)] leading-none">{t.record.title}</h2>
+          <p className="copy">{t.record.sub}</p>
         </div>
 
-        <div className="shell relative flex flex-1 items-center">
+        <div className="shell grid min-h-0 flex-1 content-center gap-x-[4vw] gap-y-5 py-4 md:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)] md:items-center">
           <div
             className="display flex items-end text-volt"
-            style={{ fontSize: "min(64svh, 56vw)", filter: "url(#record-blur)" }}
+            style={{ fontSize: "var(--digit)", filter: "url(#record-blur)" }}
             aria-hidden
           >
             {Array.from({ length: COLS }, (_, c) => (
@@ -135,57 +141,86 @@ export function Record() {
                   className="absolute inset-x-0 top-0 will-change-transform"
                 >
                   {STRIP.map((d, k) => (
-                    <div key={k} className="flex h-[0.9em] items-start justify-center tabular-nums leading-[0.74]">
-                      {d}
-                    </div>
+                    <div key={k} data-ch={d} className="flex h-[0.9em] items-start justify-center tabular-nums leading-[0.74]" />
                   ))}
                 </div>
               </div>
             ))}
-            <span ref={unitRef} className="letter ml-[0.04em] h-[0.74em] leading-[0.74]" style={{ transform: "scaleY(0)" }}>
-              {rec.unit || "\u00a0"}
-            </span>
+            <span
+              ref={unitRef}
+              data-ch={rec.unit || "\u00a0"}
+              className="letter ml-[0.06em] self-start text-[0.46em] leading-[0.76]"
+              style={{ transform: "scaleY(0)", transformOrigin: "50% 0" }}
+            />
           </div>
-          <p className="sr-only">
-            {rec.value}
-            {rec.unit} {fact}
-          </p>
-          <ol className="absolute right-[var(--gutter)] top-1/2 hidden -translate-y-1/2 flex-col md:flex" aria-hidden>
-            {records.map((r, i) => (
-              <li
-                key={i}
-                className={`mono flex items-center justify-end gap-4 border-b-2 py-2 pl-10 transition-colors duration-300 first:border-t-2 ${
-                  i === active ? "border-volt text-volt" : "border-ink/15 text-ink/55"
+
+          <div className="flex min-h-0 min-w-0 flex-col">
+            <Tally
+              count={rec.value}
+              of={rec.unit === "%" ? 100 : undefined}
+              active={inView}
+              className="h-[17svh] w-full md:h-[clamp(150px,34svh,400px)]"
+            />
+            <p className="mono mt-3 font-bold text-volt">{t.record.units[active]}</p>
+          </div>
+
+          <div key={fact} className="record-fact grid gap-x-[4vw] gap-y-3 md:col-span-2 md:grid-cols-[minmax(0,1.32fr)_minmax(0,1fr)] md:items-end">
+            <p className="lede text-[clamp(21px,2.35vw,44px)] leading-[1.14]" aria-live="polite">
+              <strong className="font-extrabold text-volt">
+                {rec.unit === "B" ? "~" : ""}
+                {rec.value}
+                {rec.unit === "B" ? t.record.bytes : rec.unit}
+              </strong>{" "}
+              {fact}.
+            </p>
+            <p className="mono-lg md:pb-1">
+              <span className="block opacity-80">
+                {t.record.source} — {rec.asOf}
+              </span>
+              <span className="block font-bold [overflow-wrap:anywhere]">{rec.source}</span>
+            </p>
+          </div>
+        </div>
+
+        <ol className="shell grid grid-cols-5 gap-2 md:gap-4" aria-label={t.record.title}>
+          {records.map((r, i) => (
+            <li key={i} className="min-w-0">
+              <button
+                type="button"
+                onClick={() => jump(i)}
+                aria-current={i === active ? "true" : undefined}
+                aria-label={`${t.record.fact} ${pad(i + 1)}: ${r.unit === "B" ? "~" : ""}${r.value}${r.unit}, ${nameOf(r.project)}`}
+                className={`relative block w-full border-t-[3px] pt-2 text-left transition-colors duration-300 ${
+                  i === active ? "border-transparent text-volt" : "border-ink/25 text-ink hover:text-volt"
                 }`}
+                data-cursor={t.hud.cutTo}
               >
-                <span className="display text-[34px] tracking-normal">
+                <span className="absolute inset-x-0 -top-[3px] h-[3px] bg-ink/25" aria-hidden />
+                <span
+                  ref={(el) => {
+                    fills.current[i] = el;
+                  }}
+                  className="absolute inset-x-0 -top-[3px] h-[3px] origin-left bg-volt"
+                  style={{ transform: "scaleX(0)" }}
+                  aria-hidden
+                />
+                <span className="display block text-[clamp(23px,2.9vw,54px)] leading-[0.95]">
                   {r.unit === "B" ? "~" : ""}
                   {r.value}
                   {r.unit}
                 </span>
-                <span className="w-6 text-right">{String(i + 1).padStart(2, "0")}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        <div className="shell grid gap-4 pb-[104px] md:grid-cols-12 md:gap-8 md:pb-[112px]">
-          <p key={fact} className="lede record-fact md:col-span-8" aria-live="polite">
-            {rec.unit === "B" ? "~" : ""}
-            {rec.value}
-            {rec.unit === "B" ? t.record.bytes : rec.unit} — {fact}.
-          </p>
-          <div className="mono flex flex-col justify-end gap-1 md:col-span-4 md:text-right">
-            <span className="opacity-70">{t.record.source}</span>
-            <span className="font-bold">{rec.source}</span>
-          </div>
-        </div>
-        <div className="absolute inset-x-0 bottom-[92px] h-[2px] bg-ink/15">
-          <div ref={bar} className="h-full origin-left bg-volt" style={{ transform: "scaleX(0)" }} />
-        </div>
+                <span className="mono block truncate max-md:hidden">{nameOf(r.project)}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
       </div>
 
       <style>{`
+        #record { --digit: min(calc((100vw - 2 * var(--gutter)) / 1.95), 36svh); }
+        @media (min-width: 768px) {
+          #record { --digit: min(calc((100vw - 2 * var(--gutter) - 4vw) * .5690 / 1.8), 58svh); }
+        }
         .record-fact { animation: record-in .7s cubic-bezier(.16,1,.3,1) both; }
         @keyframes record-in {
           from { clip-path: inset(0 0 100% 0); transform: translateY(24px); }

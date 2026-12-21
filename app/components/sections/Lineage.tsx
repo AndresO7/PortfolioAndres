@@ -59,11 +59,18 @@ export function Lineage() {
     >
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <div className="shell absolute inset-x-0 top-[100px] flex items-start justify-between gap-6 md:top-[104px]">
-          <div className="mono flex flex-col gap-1">
-            <h2 className="font-bold text-acid">{t.lineage.title}</h2>
-            <span className="max-w-[34ch] opacity-70 md:max-w-none">{t.lineage.sub}</span>
+          <div>
+            <h2 className="display text-[clamp(26px,2.5vw,46px)] leading-none text-acid">{t.lineage.title}</h2>
+            <p className="copy mt-1 leading-[1.3]">{t.lineage.sub}</p>
           </div>
-          <span className="mono hidden font-bold md:block">{t.lineage.timeline}</span>
+          <span className="mono-lg hidden font-bold md:block">{t.lineage.timeline}</span>
+        </div>
+
+        {/* before the track, so the line runs behind the words */}
+        <div className="absolute bottom-[92px] left-1/2 top-[216px] w-[3px] -translate-x-1/2 bg-signal md:top-[172px]" aria-hidden>
+          <span className="mono absolute -top-7 left-1/2 -translate-x-1/2 whitespace-nowrap bg-signal px-3 py-[2px] font-bold text-ink">
+            {t.lineage.playhead}
+          </span>
         </div>
 
         <div ref={track} className="absolute inset-y-0 left-0 flex items-center will-change-transform">
@@ -74,26 +81,24 @@ export function Lineage() {
               ref={(el) => {
                 if (el) panels.current[i] = el;
               }}
-              className="lineage-panel relative flex w-[86vw] shrink-0 flex-col justify-center border-l-2 border-paper/25 pl-6 pr-[6vw] md:w-[64vw] md:pl-10"
+              className="lineage-panel relative flex w-[86vw] shrink-0 flex-col justify-center border-l-2 pt-[24px] border-paper/25 pl-6 pr-[6vw] md:w-[64vw] md:pl-10"
               data-live="0"
             >
-              <span className="mono mb-4 opacity-70">
+              <span className="mono-lg mb-4 font-bold">
                 {String(i + 1).padStart(2, "0")} / {String(lineage.length).padStart(2, "0")}
               </span>
               <span
                 className="lineage-year display relative block leading-[0.78]"
                 // four characters fill the panel; longer words ("LUEGO") scale down to fit
-                style={{ fontSize: `calc(min(46svh, 34vw) * ${Math.min(1, 4 / l.year.length)})` }}
+                style={{ fontSize: `calc(min(37svh, 34vw) * ${Math.min(1, 4 / l.year.length)})` }}
               >
-                <span className="outline block" style={{ ["--stroke-color" as string]: "#39ff14", ["--stroke" as string]: "2px" }}>
+                <span className="hollow block" style={{ ["--stroke-color" as string]: "#39ff14", ["--stroke" as string]: "2px" }}>
                   {l.year}
                 </span>
-                <span className="lineage-fill absolute inset-0 block text-acid" aria-hidden>
-                  {l.year}
-                </span>
+                <span className="lineage-fill absolute inset-0 block text-acid" data-ch={l.year} aria-hidden />
               </span>
               <h3 className="display mt-6 text-[clamp(34px,5.4vw,88px)] leading-[0.88]">{l.title}</h3>
-              <p className="lede mt-5 max-w-[34ch] text-paper/75">{l.body}</p>
+              <p className="lede mt-5 max-w-[38ch]">{l.body}</p>
             </article>
           ))}
           <div className="w-[40vw] shrink-0" />
@@ -113,16 +118,11 @@ export function Lineage() {
             }}
           />
         </div>
-        <div className="absolute bottom-[92px] left-1/2 top-[196px] w-[2px] md:top-[160px] -translate-x-1/2 bg-signal" aria-hidden>
-          <span className="mono absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap bg-signal px-2 py-[2px] text-paper">
-            {t.lineage.playhead}
-          </span>
-        </div>
       </div>
 
       <style>{`
         .lineage-fill { clip-path: inset(0 calc(100% - var(--fill, 0%)) 0 0); }
-        .lineage-panel h3, .lineage-panel p { transition: opacity .5s, transform .6s cubic-bezier(.16,1,.3,1); opacity: .35; }
+        .lineage-panel h3, .lineage-panel p { transition: opacity .5s, transform .6s cubic-bezier(.16,1,.3,1); opacity: .5; }
         .lineage-panel[data-live="1"] h3, .lineage-panel[data-live="1"] p { opacity: 1; }
       `}</style>
     </section>
