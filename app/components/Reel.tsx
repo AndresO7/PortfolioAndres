@@ -5,6 +5,7 @@ import { Hud } from "./Hud";
 import { JsonLd } from "./JsonLd";
 import { Loader } from "./Loader";
 import { SmoothScroll } from "./SmoothScroll";
+import { Director } from "./director/Director";
 import { Context } from "./sections/Context";
 import { Handshake } from "./sections/Handshake";
 import { Harness } from "./sections/Harness";
@@ -40,6 +41,7 @@ export function Reel({ locale }: { locale: Locale }) {
         <Harness />
         <Handshake />
       </main>
+      <Director />
     </>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { sceneIds, type Locale } from "../lib/content";
+import { openDirector, useDirectorOpen } from "../lib/director";
 import { ScrollTrigger } from "../lib/gsap";
 import { setLocale, syncLocaleToPath, useLocale, useT } from "../lib/i18n";
 import { pause, SECONDS_PER_SCREEN, togglePlay, usePlaying } from "../lib/player";
@@ -9,6 +10,7 @@ import { BEAT_MS, reel, scrollToSection, when } from "../lib/reel";
 import { casePath, homePath, LOCALE_NAMES } from "../lib/site";
 import { sound } from "../lib/sound";
 import { cut, CutLink } from "./Cut";
+import { DirectorButton } from "./director/Director";
 import { LangToggle } from "./hud/LangToggle";
 import { SoundToggle } from "./hud/SoundToggle";
 import { Timeline } from "./hud/Timeline";
@@ -31,6 +33,7 @@ export function Hud() {
   const t = useT();
   const locale = useLocale();
   const playing = usePlaying();
+  const directing = useDirectorOpen();
   const timecode = useRef<HTMLSpanElement>(null);
   const total = useRef<HTMLSpanElement>(null);
   const fps = useRef<HTMLSpanElement>(null);
@@ -133,7 +136,7 @@ export function Hud() {
 
   // ← and → jump between scenes, like chapter keys on a player.
   useEffect(() => {
-    if (!visible || menu) return;
+    if (!visible || menu || directing) return;
     const onKey = (e: KeyboardEvent) => {
       const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
       if (!dir || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
@@ -146,7 +149,7 @@ export function Hud() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [visible, menu]);
+  }, [visible, menu, directing]);
 
   const openedOnce = useRef(false);
   useEffect(() => {
@@ -227,6 +230,12 @@ export function Hud() {
               <span className="opacity-80">REC</span>
             </span>
           </div>
+        </div>
+
+        <div className="hud-c absolute inset-x-0 top-0 max-xl:hidden" data-corner="tc" data-tone="dark">
+          <DirectorButton className="mono pointer-events-auto absolute left-1/2 top-[30px] flex -translate-x-1/2 items-center gap-3 whitespace-nowrap border-[1.5px] border-current px-3 py-[3px] font-bold transition-colors hover:border-acid hover:bg-acid hover:text-ink">
+            {t.director.heroKicker} {t.director.open}
+          </DirectorButton>
         </div>
 
         <div className="hud-c absolute right-0 top-0" data-corner="tr" data-tone="dark">
@@ -348,6 +357,18 @@ export function Hud() {
             </ol>
           </nav>
           <nav aria-label={t.hud.cases} className="md:self-end">
+            <button
+              type="button"
+              onClick={() => {
+                setMenu(false);
+                openDirector();
+              }}
+              className="display mb-8 block w-full bg-ink px-4 py-4 text-left text-[30px] leading-[0.92] text-acid transition-colors hover:bg-paper hover:text-ink"
+              data-cursor={t.director.cursorOpen}
+            >
+              <span className="mono mb-2 block font-bold">{t.director.heroKicker}</span>
+              {t.director.open} →
+            </button>
             <p className="mono mb-2 font-bold">{t.hud.cases}</p>
             <ul className="border-b-2 border-ink">
               {t.work.projects.map((p) => (

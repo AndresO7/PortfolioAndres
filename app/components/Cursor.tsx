@@ -25,20 +25,27 @@ export function Cursor() {
     let ty = y;
     let raf = 0;
     let shown = false;
+    let movedAt = 0;
+    let frame = 0;
+
+    const read = (under: Element | null) => {
+      const target = under?.closest?.("a, button, [data-cursor]");
+      const text = target ? target.getAttribute("data-cursor") ?? fallback.current : "";
+      if (label.current && label.current.textContent !== text) label.current.textContent = text;
+      el.dataset.active = target ? "1" : "0";
+    };
 
     const onMove = (e: PointerEvent) => {
+      movedAt = performance.now();
       tx = e.clientX;
       ty = e.clientY;
       if (!shown) {
         shown = true;
         x = tx;
         y = ty;
-        el.style.opacity = "1";
       }
-      const target = (e.target as Element | null)?.closest?.("a, button, [data-cursor]");
-      const text = target ? target.getAttribute("data-cursor") ?? fallback.current : "";
-      if (label.current && label.current.textContent !== text) label.current.textContent = text;
-      el.dataset.active = target ? "1" : "0";
+      el.style.opacity = "1";
+      read(e.target as Element | null);
     };
     const onLeave = () => {
       shown = false;
@@ -48,6 +55,12 @@ export function Cursor() {
       x += (tx - x) * 0.24;
       y += (ty - y) * 0.24;
       el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      // the page can change under a hand that isn't moving
+      if (shown && ++frame % 12 === 0) {
+        read(document.elementFromPoint(tx, ty));
+        // and while a film plays, a resting cursor gets out of its way
+        if (performance.now() - movedAt > 1800 && document.querySelector('.booth[data-phase="film"]')) el.style.opacity = "0";
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);

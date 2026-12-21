@@ -38,6 +38,52 @@ export type ArtifactKind = "quipu" | "noclip" | "sovran" | "quasar" | "funcode" 
 /** Project order on the stage, in the case files and in the sitemap. */
 export const projectIds: ArtifactKind[] = ["quipu", "noclip", "sovran", "quasar", "funcode", "lending"];
 
+/** What a job post can ask for that this reel can answer. `lib/brief.ts` finds them in the text. */
+export const skillIds = [
+  "agents",
+  "mcp",
+  "context",
+  "llm",
+  "evals",
+  "rag",
+  "rust",
+  "python",
+  "typescript",
+  "react",
+  "webgl",
+  "motion",
+  "performance",
+  "aws",
+  "iac",
+  "microservices",
+  "java",
+  "docker",
+  "events",
+  "architecture",
+  "postgres",
+  "security",
+  "testing",
+  "research",
+  "agentic",
+  "clients",
+  "languages",
+  "remote",
+] as const;
+
+export type SkillId = (typeof skillIds)[number];
+
+/** One answer in the director's cut: the requirement set in type, then the work that proves it. */
+export interface Take {
+  label: string;
+  /** the same requirement broken into poster lines */
+  poster: string[];
+  proof: string;
+  source: string;
+}
+
+export const roleIds = ["ai", "cloud", "fullstack", "creative"] as const;
+export type RoleId = (typeof roleIds)[number];
+
 /** Which entries of `lineage.items` and `lab.archiveItems` belong to a project. */
 export const caseLinks: Partial<Record<ArtifactKind, { lineage?: number; research?: number }>> = {
   funcode: { lineage: 0, research: 1 },
@@ -611,6 +657,242 @@ const en = {
     home: "Back to the reel",
   },
 
+  /** the reel, re-edited for one job post */
+  director: {
+    title: "Director’s cut",
+    open: "Cut it for your role",
+    heroKicker: "Hiring?",
+    heroLine: "This reel can re-edit itself for your role",
+    cursorOpen: "Cut",
+    question: ["Who are", "you hiring?"],
+    lede: "Paste the job post. The reel reads it, finds the work that answers each requirement and cuts you a film of it.",
+    briefLabel: "Job post",
+    placeholder: "Paste the job post here…",
+    privacy: "Read in your browser. Nothing is sent or stored.",
+    presets: "Or start from a role",
+    submit: "Cut the film",
+    empty: "Paste a job post, or pick a role.",
+    nothing: "Nothing in this reel answers that text yet. Try the full post, or pick a role.",
+    reading: "Reading the brief",
+    found: "Requirements on film",
+    asked: "You asked for",
+    proof: "On film",
+    cutFor: "Cut for",
+    yourRole: "your role",
+    close: "Close",
+    play: "Play",
+    pause: "Pause",
+    replay: "Play again",
+    previous: "Previous take",
+    next: "Next take",
+    skip: "Skip to the summary",
+    takes: "Takes",
+    sheetTitle: ["Your", "shot list"],
+    matched: "requirements with proof",
+    offTitle: "Off camera",
+    offNote: "Your post also asks for these. They aren’t in this reel, so ask me about them.",
+    caseFile: "Case file",
+    write: "Talk about this role",
+    subject: "About a role:",
+    mailIntro: "Hi Andres, I watched the cut your reel made for this role. It matched:",
+    copyLink: "Copy link to this cut",
+    copied: "Link copied ✓",
+    newBrief: "New brief",
+    fullReel: "Watch the full reel",
+    roles: {
+      ai: {
+        label: "AI engineer",
+        brief:
+          "AI engineer. You will design LLM agents and MCP servers that survive production: context engineering, evaluation that can fail, retrieval over vectors. Python every day, AWS underneath.",
+      },
+      cloud: {
+        label: "Cloud & platform",
+        brief:
+          "Cloud and platform engineer. You will own AWS infrastructure as code with Terraform, microservices in Docker, system design and security. Rust is a plus.",
+      },
+      fullstack: {
+        label: "Full-stack",
+        brief:
+          "Full-stack engineer. You will ship product in TypeScript, React and Next.js on Postgres, write automated tests, own the architecture and work directly with clients.",
+      },
+      creative: {
+        label: "Creative developer",
+        brief:
+          "Creative developer. You will build WebGL and Three.js experiences in TypeScript and React, care about motion design and performance, and present to clients.",
+      },
+    } as Record<RoleId, { label: string; brief: string }>,
+    skills: {
+      agents: {
+        label: "AI agents",
+        poster: ["AI", "agents"],
+        proof: "Quasar interviews you, writes the Terraform, reads the apply errors and repairs its own code until it succeeds.",
+        source: "Quasar · 2024",
+      },
+      mcp: {
+        label: "MCP servers & gateways",
+        poster: ["MCP"],
+        proof: "Quipu: a gateway whose Rust data plane is the only MCP ingress. It enforces, and does nothing else.",
+        source: "Quipu · 2026",
+      },
+      context: {
+        label: "Context engineering",
+        poster: ["Context", "budget"],
+        proof: "“Governance is context optimization.” Quipu is designed around it: one context bundle compiled per identity.",
+        source: "Quipu · docs/architecture.md",
+      },
+      llm: {
+        label: "LLM products",
+        poster: ["LLMs"],
+        proof: "A rough sketch goes to GPT-4 Vision and a working prototype comes back onto the same canvas.",
+        source: "FunCode · 2023",
+      },
+      evals: {
+        label: "Evaluation",
+        poster: ["Evals", "that fail"],
+        proof: "An end-to-end harness with 24 asserts and a negative control that must go red, or the harness is what’s broken.",
+        source: "Quipu · dev/README.md",
+      },
+      rag: {
+        label: "Retrieval & vectors",
+        poster: ["Vectors"],
+        proof: "pgvector in the design of Quipu’s control plane, and a cache-augmented generation prototype that spends fewer tokens.",
+        source: "Quipu · CAG Engine",
+      },
+      rust: {
+        label: "Rust",
+        poster: ["Rust"],
+        proof: "57 tests written first and green in conduit, the Rust data plane, when Phase 0 closed.",
+        source: "Quipu · docs/MASTER-PLAN.md §13",
+      },
+      python: {
+        label: "Python",
+        poster: ["Python"],
+        proof: "The whole loop around a local Llama 3 8B: interview, generate, apply, repair, explain.",
+        source: "Quasar · 2024",
+      },
+      typescript: {
+        label: "TypeScript",
+        poster: ["Type", "script"],
+        proof: "Seeded streams, a pure-data layout, chunk streaming with baked light, a VHS post pipeline. Six levels built.",
+        source: "NOCLIP · 2026",
+      },
+      react: {
+        label: "React & Next.js",
+        poster: ["React"],
+        proof: "One reducer of about twenty scalars drives the price and the 3D model at the same time.",
+        source: "Sovran · 2026",
+      },
+      webgl: {
+        label: "WebGL & Three.js",
+        poster: ["WebGL"],
+        proof: "Homeowners configure an extension and a loft conversion in 3D and watch the price range follow.",
+        source: "Sovran · 2026",
+      },
+      motion: {
+        label: "Motion & interaction",
+        poster: ["Motion"],
+        proof: "You are looking at it. This cut is tens of thousands of points, on a 128 BPM clock, drawn live in your browser.",
+        source: "This reel · 2026",
+      },
+      performance: {
+        label: "Performance",
+        poster: ["Fast"],
+        proof: "The heaviest procedural audio scene takes 18% of one CPU core, measured offline and not guessed.",
+        source: "NOCLIP · docs/NOTES.md",
+      },
+      aws: {
+        label: "AWS",
+        poster: ["AWS"],
+        proof: "Certified Solutions Architect, and author of an agent that builds on AWS and tells you the hourly cost.",
+        source: "AWS certification · Quasar",
+      },
+      iac: {
+        label: "Terraform & DevOps",
+        poster: ["Infra", "as code"],
+        proof: "terraform apply fails, the agent reads the error as an observation, repairs the code and applies again.",
+        source: "Quasar · 2024",
+      },
+      microservices: {
+        label: "Microservices",
+        poster: ["Micro", "services"],
+        proof: "One API gateway in front of six JVM services: seven containers composed into a single system.",
+        source: "Lending · 2024",
+      },
+      java: {
+        label: "Java",
+        poster: ["Java"],
+        proof: "Six Java 17 services: users, loans, payments, notifications, books and inventory.",
+        source: "Lending · 2024",
+      },
+      docker: {
+        label: "Docker",
+        poster: ["Docker"],
+        proof: "Seven containers on a shared bridge network, brought up together with Docker Compose.",
+        source: "Lending · 2024",
+      },
+      events: {
+        label: "Go & Kafka",
+        poster: ["Go +", "Kafka"],
+        proof: "Cloud Bot: AWS deployments automated from natural language, written in Go on Kafka.",
+        source: "Cloud Bot",
+      },
+      architecture: {
+        label: "System design",
+        poster: ["System", "design"],
+        proof: "Nine contracts fixed between components before the code that implements them. Changing one is a breaking change.",
+        source: "Quipu · docs/MASTER-PLAN.md §6.2",
+      },
+      postgres: {
+        label: "Postgres & SQL",
+        poster: ["Postgres"],
+        proof: "A saved 3D house is about 300 bytes of jsonb behind row-level security, validated on every read.",
+        source: "Sovran · specs",
+      },
+      security: {
+        label: "Security & auth",
+        poster: ["Security"],
+        proof: "In Quipu’s design, the tools an agent can see are computed from its role, with policy and audit in one place.",
+        source: "Quipu · docs/architecture.md",
+      },
+      testing: {
+        label: "Automated testing",
+        poster: ["363", "tests"],
+        proof: "Unit tests guard a generated world; Playwright walks it with fixed seeds, screenshots and FPS logs.",
+        source: "NOCLIP · tests/unit",
+      },
+      research: {
+        label: "Research",
+        poster: ["Two", "papers"],
+        proof: "Code from visual interfaces with LLMs, accepted in 2023. Generative AI for DevOps, published in 2024.",
+        source: "FunCode · Quasar",
+      },
+      agentic: {
+        label: "AI-assisted engineering",
+        poster: ["Agents", "at work"],
+        proof: "NOCLIP was built by five parallel agent workstreams under contracts, verifiers and independent research passes.",
+        source: "NOCLIP · Claude Code certified",
+      },
+      clients: {
+        label: "Client work",
+        poster: ["Shipped", "to client"],
+        proof: "Delivered to a luxury architecture studio in London. The price follows the studio’s own guide, zone by zone.",
+        source: "Sovran · 2026",
+      },
+      languages: {
+        label: "Spanish & English",
+        poster: ["ES + EN"],
+        proof: "Works in Spanish or in English. So does this whole reel.",
+        source: "Quito, Ecuador",
+      },
+      remote: {
+        label: "Remote, US time zones",
+        poster: ["UTC−5"],
+        proof: "Quito keeps UTC−5 all year: the same clock as New York in winter, one hour behind it in summer.",
+        source: "Quito, Ecuador",
+      },
+    } as Record<SkillId, Take>,
+  },
+
   handshake: {
     kicker: "Handshake",
     question: "— What could you do for us?",
@@ -1140,6 +1422,241 @@ const es: Content = {
     titleB: "perdida",
     body: "Esta toma no llegó al corte final, o la dirección tiene un error.",
     home: "Volver al reel",
+  },
+
+  director: {
+    title: "Montaje del director",
+    open: "Móntalo para tu vacante",
+    heroKicker: "¿Contratas?",
+    heroLine: "Este reel se vuelve a montar solo para tu vacante",
+    cursorOpen: "Montar",
+    question: ["¿A quién", "buscas?"],
+    lede: "Pega la oferta. El reel la lee, encuentra el trabajo que responde a cada requisito y te monta una película con eso.",
+    briefLabel: "Oferta de empleo",
+    placeholder: "Pega aquí la oferta…",
+    privacy: "Se lee en tu navegador. No se envía ni se guarda nada.",
+    presets: "O parte de un rol",
+    submit: "Montar la película",
+    empty: "Pega una oferta o elige un rol.",
+    nothing: "Nada en este reel responde todavía a ese texto. Prueba con la oferta completa o elige un rol.",
+    reading: "Leyendo la oferta",
+    found: "Requisitos en cámara",
+    asked: "Pediste",
+    proof: "En cámara",
+    cutFor: "Montado para",
+    yourRole: "tu vacante",
+    close: "Cerrar",
+    play: "Reproducir",
+    pause: "Pausa",
+    replay: "Verla otra vez",
+    previous: "Toma anterior",
+    next: "Toma siguiente",
+    skip: "Ir al resumen",
+    takes: "Tomas",
+    sheetTitle: ["Tu lista", "de tomas"],
+    matched: "requisitos con prueba",
+    offTitle: "Fuera de cámara",
+    offNote: "Tu oferta también pide esto. No está en este reel, así que pregúntame.",
+    caseFile: "Expediente",
+    write: "Hablemos de esta vacante",
+    subject: "Sobre una vacante:",
+    mailIntro: "Hola Andres, vi el montaje que tu reel hizo para esta vacante. Coincidió con:",
+    copyLink: "Copiar enlace a este montaje",
+    copied: "Enlace copiado ✓",
+    newBrief: "Otra oferta",
+    fullReel: "Ver el reel completo",
+    roles: {
+      ai: {
+        label: "Ingeniero de IA",
+        brief:
+          "Ingeniero de IA. Diseñarás agentes con LLMs y servidores MCP que sobrevivan a producción: ingeniería de contexto, evaluación que pueda fallar, búsqueda vectorial. Python a diario, AWS por debajo.",
+      },
+      cloud: {
+        label: "Cloud y plataforma",
+        brief:
+          "Ingeniero cloud y de plataforma. Te encargarás de la infraestructura como código en AWS con Terraform, microservicios en Docker, diseño de sistemas y seguridad. Rust es un plus.",
+      },
+      fullstack: {
+        label: "Full-stack",
+        brief:
+          "Ingeniero full-stack. Construirás producto en TypeScript, React y Next.js sobre Postgres, con tests automatizados, a cargo de la arquitectura y en trato directo con clientes.",
+      },
+      creative: {
+        label: "Desarrollo creativo",
+        brief:
+          "Desarrollador creativo. Construirás experiencias WebGL y Three.js en TypeScript y React, cuidando las animaciones y el rendimiento, y las presentarás a clientes.",
+      },
+    },
+    skills: {
+      agents: {
+        label: "Agentes de IA",
+        poster: ["Agentes", "de IA"],
+        proof: "Quasar te entrevista, escribe el Terraform, lee los errores del apply y repara su propio código hasta que funciona.",
+        source: "Quasar · 2024",
+      },
+      mcp: {
+        label: "Servidores y gateways MCP",
+        poster: ["MCP"],
+        proof: "Quipu: un gateway cuyo data plane en Rust es la única entrada MCP. Aplica las reglas y no hace nada más.",
+        source: "Quipu · 2026",
+      },
+      context: {
+        label: "Ingeniería de contexto",
+        poster: ["Contexto"],
+        proof: "“La gobernanza ES la optimización de contexto.” Quipu está diseñado sobre eso: un paquete de contexto por identidad.",
+        source: "Quipu · docs/architecture.md",
+      },
+      llm: {
+        label: "Productos con LLMs",
+        poster: ["LLMs"],
+        proof: "Un boceto a mano alzada va a GPT-4 Vision y vuelve al mismo canvas convertido en un prototipo funcional.",
+        source: "FunCode · 2023",
+      },
+      evals: {
+        label: "Evaluación",
+        poster: ["Evals", "que fallan"],
+        proof: "Un harness end-to-end con 24 asserts y un control negativo que tiene que ponerse en rojo; si no, el roto es el harness.",
+        source: "Quipu · dev/README.md",
+      },
+      rag: {
+        label: "Búsqueda vectorial",
+        poster: ["Vectores"],
+        proof: "pgvector en el diseño del control plane de Quipu, y un prototipo de generación aumentada por caché que gasta menos tokens.",
+        source: "Quipu · CAG Engine",
+      },
+      rust: {
+        label: "Rust",
+        poster: ["Rust"],
+        proof: "57 tests escritos primero y en verde en conduit, el data plane en Rust, al cerrar la Fase 0.",
+        source: "Quipu · docs/MASTER-PLAN.md §13",
+      },
+      python: {
+        label: "Python",
+        poster: ["Python"],
+        proof: "El ciclo completo alrededor de un Llama 3 8B local: entrevistar, generar, aplicar, reparar, explicar.",
+        source: "Quasar · 2024",
+      },
+      typescript: {
+        label: "TypeScript",
+        poster: ["Type", "script"],
+        proof: "Streams con semilla, un layout de datos puros, chunks con luz horneada, post estilo VHS. Seis niveles construidos.",
+        source: "NOCLIP · 2026",
+      },
+      react: {
+        label: "React y Next.js",
+        poster: ["React"],
+        proof: "Un solo reducer de unos veinte escalares mueve a la vez el precio y el modelo 3D.",
+        source: "Sovran · 2026",
+      },
+      webgl: {
+        label: "WebGL y Three.js",
+        poster: ["WebGL"],
+        proof: "Los propietarios configuran en 3D una extensión y un ático, y ven cómo los sigue el rango de precio.",
+        source: "Sovran · 2026",
+      },
+      motion: {
+        label: "Movimiento e interacción",
+        poster: ["Motion"],
+        proof: "Lo estás viendo. Este montaje son decenas de miles de puntos a 128 BPM, dibujados en vivo en tu navegador.",
+        source: "Este reel · 2026",
+      },
+      performance: {
+        label: "Rendimiento",
+        poster: ["Rápido"],
+        proof: "La escena de audio procedural más exigente ocupa el 18% de un núcleo de CPU: medido offline, no estimado.",
+        source: "NOCLIP · docs/NOTES.md",
+      },
+      aws: {
+        label: "AWS",
+        poster: ["AWS"],
+        proof: "Solutions Architect certificado, y autor de un agente que construye en AWS y te dice cuánto cuesta por hora.",
+        source: "Certificación AWS · Quasar",
+      },
+      iac: {
+        label: "Terraform y DevOps",
+        poster: ["Infra", "en código"],
+        proof: "terraform apply falla, el agente lee el error como una observación, repara el código y vuelve a aplicar.",
+        source: "Quasar · 2024",
+      },
+      microservices: {
+        label: "Microservicios",
+        poster: ["Micro", "servicios"],
+        proof: "Un API gateway frente a seis servicios JVM: siete contenedores compuestos en un solo sistema.",
+        source: "Préstamos · 2024",
+      },
+      java: {
+        label: "Java",
+        poster: ["Java"],
+        proof: "Seis servicios en Java 17: usuarios, préstamos, pagos, notificaciones, libros e inventario.",
+        source: "Préstamos · 2024",
+      },
+      docker: {
+        label: "Docker",
+        poster: ["Docker"],
+        proof: "Siete contenedores en una red bridge compartida, levantados juntos con Docker Compose.",
+        source: "Préstamos · 2024",
+      },
+      events: {
+        label: "Go y Kafka",
+        poster: ["Go +", "Kafka"],
+        proof: "Cloud Bot: despliegues en AWS automatizados con lenguaje natural, escrito en Go sobre Kafka.",
+        source: "Cloud Bot",
+      },
+      architecture: {
+        label: "Diseño de sistemas",
+        poster: ["Diseño de", "sistemas"],
+        proof: "Nueve contratos fijados entre componentes antes del código que los implementa. Cambiar uno es un breaking change.",
+        source: "Quipu · docs/MASTER-PLAN.md §6.2",
+      },
+      postgres: {
+        label: "Postgres y SQL",
+        poster: ["Postgres"],
+        proof: "Una casa 3D guardada son unos 300 bytes de jsonb detrás de row-level security, validados en cada lectura.",
+        source: "Sovran · specs",
+      },
+      security: {
+        label: "Seguridad y auth",
+        poster: ["Seguridad"],
+        proof: "En el diseño de Quipu, las herramientas que ve un agente se calculan desde su rol, con política y auditoría en un solo lugar.",
+        source: "Quipu · docs/architecture.md",
+      },
+      testing: {
+        label: "Tests automatizados",
+        poster: ["363", "tests"],
+        proof: "Tests unitarios custodian un mundo generado; Playwright lo recorre con semillas fijas, capturas y logs de FPS.",
+        source: "NOCLIP · tests/unit",
+      },
+      research: {
+        label: "Investigación",
+        poster: ["Dos", "papers"],
+        proof: "Código desde interfaces visuales con LLMs, aceptado en 2023. IA generativa para DevOps, publicado en 2024.",
+        source: "FunCode · Quasar",
+      },
+      agentic: {
+        label: "Ingeniería asistida por IA",
+        poster: ["Agentes", "al trabajo"],
+        proof: "NOCLIP se construyó con cinco flujos paralelos de agentes bajo contratos, verificadores y pasadas de investigación independientes.",
+        source: "NOCLIP · Claude Code certificado",
+      },
+      clients: {
+        label: "Trabajo con clientes",
+        poster: ["Entregado", "a cliente"],
+        proof: "Entregado a un estudio de arquitectura de lujo en Londres. El precio sigue la guía del propio estudio, zona por zona.",
+        source: "Sovran · 2026",
+      },
+      languages: {
+        label: "Español e inglés",
+        poster: ["ES + EN"],
+        proof: "Trabaja en español o en inglés. Este reel entero, también.",
+        source: "Quito, Ecuador",
+      },
+      remote: {
+        label: "Remoto, horario de EE. UU.",
+        poster: ["UTC−5"],
+        proof: "Quito está en UTC−5 todo el año: la misma hora que Nueva York en invierno, una menos en verano.",
+        source: "Quito, Ecuador",
+      },
+    },
   },
 
   handshake: {

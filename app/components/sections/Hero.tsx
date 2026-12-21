@@ -8,6 +8,7 @@ import { identity } from "../../lib/content";
 import { useT } from "../../lib/i18n";
 import { prefersReducedMotion, reel, when } from "../../lib/reel";
 import { sound } from "../../lib/sound";
+import { DirectorButton } from "../director/Director";
 import { Letters } from "../Letters";
 
 /** Close to what useFitText settles on: what shows before it runs, or without JavaScript. */
@@ -23,6 +24,7 @@ export function Hero() {
   const ghostA = useRef<HTMLSpanElement>(null);
   const ghostB = useRef<HTMLSpanElement>(null);
   const meta = useRef<HTMLDivElement>(null);
+  const ticket = useRef<HTMLDivElement>(null);
   const progress = usePinProgress(section);
   const inView = useInView(section, "0px");
   const t = useT();
@@ -69,6 +71,8 @@ export function Hero() {
         rowB.current.style.fontStretch = `${stretch}%`;
       }
       if (section.current) section.current.style.setProperty("--meta", String(1 - Math.min(1, p * 2.2)));
+      // gone means gone: nothing invisible left to click
+      if (ticket.current) ticket.current.style.visibility = p > 0.45 ? "hidden" : "";
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -135,6 +139,24 @@ export function Hero() {
             </div>
           </div>
         </div>
+        <div
+          ref={ticket}
+          // never fully opaque: Chromium can cut a mirrored hole in a canvas that lies under an opaque box
+          style={{ opacity: "calc(var(--meta, 1) * 0.999)" }}
+          className="absolute max-md:inset-x-[var(--gutter)] max-md:bottom-[calc(108px+31vw)] md:bottom-[max(104px,11.6vh)] md:left-[64px] md:w-[clamp(240px,22vw,340px)]"
+        >
+          <DirectorButton className="ticket block w-full bg-acid p-4 text-left text-ink hover:bg-paper md:p-5">
+            <span className="mono block font-bold">{t.director.heroKicker}</span>
+            <span className="mt-1 block text-[14px] font-medium leading-[1.2] max-md:hidden">{t.director.heroLine}</span>
+            <span className="display mt-1 flex items-end justify-between gap-4 text-[clamp(26px,2.7vw,44px)] leading-[0.88] md:mt-4">
+              {t.director.open}
+              <span className="ticket-arrow" aria-hidden>
+                →
+              </span>
+            </span>
+          </DirectorButton>
+        </div>
+
         {/* a phone has no room beside the statue: the same facts go under the name */}
         <p
           className="mono pointer-events-none absolute inset-x-0 bottom-[66px] flex justify-between px-[var(--gutter)] font-bold tracking-[0.08em] md:hidden"

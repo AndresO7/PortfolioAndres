@@ -354,3 +354,93 @@ body {
     transition: none;
   }
 }
+
+/* ——— Director's cut ——— */
+
+.booth {
+  /* a hard cut between colours, after the first wipe in */
+  animation: booth-open 0.55s cubic-bezier(0.77, 0, 0.18, 1) both;
+}
+@keyframes booth-open {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* staggered by --i, all of it held back by --wait */
+.booth-in {
+  animation: booth-in 0.6s cubic-bezier(0.2, 0.9, 0.1, 1) both;
+  animation-delay: calc(var(--wait, 0.12s) + var(--i, 0) * 0.08s);
+}
+@keyframes booth-in {
+  from { opacity: 0; transform: translateY(26px); }
+}
+.booth-line {
+  transform-origin: 0 100%;
+  animation: booth-line 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--wait, 0.1s) + var(--i, 0) * 0.09s);
+}
+@keyframes booth-line {
+  from { transform: scaleY(0); font-stretch: 125%; }
+}
+
+.scan > span {
+  animation: scan-dim 1.4s 0.5s both;
+}
+@keyframes scan-dim {
+  to { opacity: 0.32; }
+}
+.scan mark {
+  background: transparent;
+  color: inherit;
+  padding: 0 0.12em;
+  margin: 0 -0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: scan-hit 0.22s steps(2) both;
+}
+.scan mark[data-hit="off"] { animation-name: scan-off; }
+@keyframes scan-hit {
+  to { background: var(--color-acid); color: var(--color-ink); }
+}
+@keyframes scan-off {
+  to { box-shadow: inset 0 0 0 2px var(--color-signal); }
+}
+
+.clip-drop {
+  animation: clip-drop 0.42s cubic-bezier(0.2, 0.9, 0.1, 1) both;
+}
+@keyframes clip-drop {
+  from { transform: translateY(-46svh) rotate(-4deg); opacity: 0; }
+}
+
+.clip {
+  border: 1.5px solid var(--fg);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.clip-fill {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--fg) 26%, var(--bg));
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.clip[aria-current="true"] {
+  box-shadow: inset 0 -4px 0 var(--fg);
+}
+
+/* the hero's invitation: an acid ticket that keeps nudging */
+.ticket {
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.1, 1), background-color 0.2s;
+}
+.ticket:hover { transform: translate(-3px, -3px); }
+.ticket-arrow { animation: nudge 0.9375s ease-in-out infinite alternate; }
+@keyframes nudge {
+  to { transform: translateX(7px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booth, .booth-in, .booth-line, .scan > span, .scan mark, .clip-drop, .ticket-arrow {
+    animation: none;
+  }
+}

@@ -6,6 +6,7 @@ import { gsap } from "../../lib/gsap";
 import { useFitText } from "../../lib/hooks";
 import { useT } from "../../lib/i18n";
 import { prefersReducedMotion, scrollToSection } from "../../lib/reel";
+import { DirectorButton } from "../director/Director";
 import { Letters } from "../Letters";
 
 function CopyEmail({ hs }: { hs: Content["handshake"] }) {
@@ -122,6 +123,9 @@ export function Handshake() {
             <a href={identity.github} target="_blank" rel="me noopener" className="chip h-[44px] px-4 transition-colors hover:bg-ink hover:text-acid">
               GitHub · {identity.githubHandle} ↗
             </a>
+            <DirectorButton className="chip h-[44px] px-4 font-bold transition-colors hover:bg-ink hover:text-acid">
+              {t.director.open} →
+            </DirectorButton>
           </div>
 
           <ol className="hs-offers mt-[10vh] grid gap-8 md:grid-cols-4 md:gap-6">

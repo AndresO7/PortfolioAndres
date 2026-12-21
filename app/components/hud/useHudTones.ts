@@ -25,7 +25,7 @@ export function useHudTones(root: RefObject<HTMLElement | null>) {
         const w = window.innerWidth;
         const h = window.innerHeight;
         // sample where the HUD text actually sits
-        const at: Record<string, [number, number]> = { tl: [72, 40], tr: [w - 72, 40], bl: [72, h - 38], br: [w - 72, h - 38] };
+        const at: Record<string, [number, number]> = { tl: [72, 40], tr: [w - 72, 40], bl: [72, h - 38], br: [w - 72, h - 38], tc: [w / 2 - 130, 40] };
         const closed: Record<string, boolean> = {};
         for (const el of corners) {
           const corner = el.dataset.corner!;

@@ -51,6 +51,7 @@ export function Loader() {
 
     const t0 = performance.now();
     let display = 0;
+    let before = t0;
     let raf = 0;
     let finishing = false;
     let tl: gsap.core.Timeline | null = null;
@@ -72,7 +73,9 @@ export function Loader() {
       const timeCap = Math.min(1, elapsed / minimum);
       const assetCap = heroReady && fontsReady ? 1 : Math.min(0.9, 0.3 + elapsed / 6000);
       const target = Math.min(timeCap, assetCap) * 100;
-      display += (target - display) * (quick ? 0.3 : 0.12);
+      // by time, not by frame: a slow machine shouldn't also get a slow slate
+      display += (target - display) * (1 - Math.exp(((before - now) / 1000) * (quick ? 21 : 7.7)));
+      before = now;
       if (target - display < 0.35) display = target;
       const n = Math.round(display);
       if (counter.current) counter.current.textContent = String(n).padStart(3, "0");
