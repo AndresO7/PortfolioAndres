@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* laptops: wide enough for two columns, too short for everything in them */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 880px));
+
 /*
  * Palette: the original black + neon green, pushed brutalist with a cream
  * "paper", an electric "volt" blue and a red reserved for REC / errors.
@@ -19,8 +22,8 @@
 
 :root {
   --gutter: clamp(16px, 3.2vw, 48px);
-  --hud-top: #efebe3;
-  --hud-bottom: #efebe3;
+  /* height of the bars that close in over reading sections */
+  --letterbox: 66px;
 }
 
 html {
@@ -107,10 +110,6 @@ body {
   padding-right: var(--gutter);
 }
 
-.rule {
-  border-top: 2px solid currentColor;
-}
-
 .letter {
   display: inline-block;
   transform-origin: 50% 100%;
@@ -143,6 +142,169 @@ body {
   text-transform: uppercase;
   line-height: 1;
   white-space: nowrap;
+}
+
+/* ——— Focus ——— */
+
+/* two rings, so one of them shows on every section colour */
+:focus-visible {
+  outline: 3px solid var(--color-paper);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 8px var(--color-ink);
+}
+
+.skip-link {
+  position: fixed;
+  left: 20px;
+  top: 20px;
+  z-index: 130;
+  padding: 12px 16px;
+  background: var(--color-acid);
+  color: var(--color-ink);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* ——— Viewfinder ——— */
+
+.hud-c {
+  --hud-fg: var(--color-paper);
+  --hud-inv: var(--color-ink);
+  color: var(--hud-fg);
+  transition: color 0.35s ease;
+}
+.hud-c[data-tone="light"] {
+  --hud-fg: var(--color-ink);
+  --hud-inv: var(--color-paper);
+}
+.lang-menu {
+  --hud-fg: var(--color-ink);
+  --hud-inv: var(--color-acid);
+}
+.lang-btn[aria-current="true"] {
+  background: var(--hud-fg);
+  color: var(--hud-inv);
+}
+.lang-btn:not([aria-current]):hover {
+  opacity: 0.6;
+}
+
+/* reading sections switch the aspect ratio: the frame closes in like a scope film */
+.letterbox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--letterbox);
+  background: var(--color-ink);
+  transition: transform 0.6s cubic-bezier(0.77, 0, 0.18, 1);
+}
+.letterbox[data-bar="top"][data-on="0"] { transform: translateY(-101%); }
+.letterbox[data-bar="bottom"][data-on="0"] { transform: translateY(101%); }
+
+.beat[data-on="1"] {
+  background: currentColor;
+}
+
+.eq i {
+  height: 3px;
+  transform-origin: bottom;
+  transition: height 0.3s;
+}
+.eq[data-on="1"] i {
+  height: 12px;
+  animation: eq 0.47s ease-in-out infinite alternate;
+}
+@keyframes eq {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+.play-icon {
+  width: 11px;
+  height: 12px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.play-icon.is-playing {
+  clip-path: polygon(0 0, 36% 0, 36% 100%, 64% 100%, 64% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.timeline {
+  touch-action: none;
+  user-select: none;
+}
+.timeline-seg {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding-right: 3px;
+}
+.timeline-bar {
+  display: block;
+  width: 100%;
+  height: 2px;
+  background: color-mix(in srgb, currentColor 28%, transparent);
+  transition: height 0.25s cubic-bezier(0.2, 0.9, 0.1, 1);
+}
+.timeline-bar > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.timeline-label {
+  position: absolute;
+  /* above the row of readouts */
+  bottom: 54px;
+  left: 0;
+  padding: 3px 8px;
+  border: 2px solid var(--color-ink);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+/* the last chapters open their label towards the page, not off it */
+.timeline-seg:nth-last-child(-n + 3) .timeline-label {
+  left: auto;
+  right: 0;
+}
+.timeline-seg:focus-visible {
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.timeline-seg:focus-visible .timeline-bar { height: 8px; }
+.timeline-seg:focus-visible .timeline-label { opacity: 1; }
+@media (pointer: fine) {
+  .timeline { pointer-events: auto; }
+  .timeline:hover .timeline-bar { height: 5px; }
+  .timeline .timeline-seg:hover .timeline-bar { height: 10px; }
+  .timeline-seg:hover .timeline-label { opacity: 1; }
+}
+
+/* ——— Case files ——— */
+
+/* blocks rise as they enter, driven by scroll itself where the browser can */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+@keyframes rise {
+  /* negative sides: only the reveal edge clips, never type that runs past its box */
+  from { transform: translateY(70px); clip-path: inset(-10% -50vw 60% -50vw); }
+  to { transform: none; clip-path: inset(-10% -50vw -10% -50vw); }
 }
 
 /* ——— Film grain ——— */
@@ -185,7 +347,10 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .grain, .rec-dot {
+  .grain, .rec-dot, .eq[data-on="1"] i {
     animation: none;
+  }
+  .letterbox {
+    transition: none;
   }
 }

@@ -79,7 +79,7 @@ export function Handshake() {
   }, [t]);
 
   return (
-    <section id="handshake" ref={section} data-scene="handshake" className="relative">
+    <section id="handshake" ref={section} data-scene="handshake" data-flow="read" className="relative">
       <div data-tone="light" className="hs-light relative bg-acid pb-[12vh] pt-[16vh] text-ink">
         <div className="shell">
           <div className="mono mb-6 flex items-center gap-4">
@@ -91,7 +91,7 @@ export function Handshake() {
           <h2 className="hs-q display text-[clamp(56px,11.5vw,210px)] leading-[0.8]">
             {hs.words.map((w, i) => (
               <Fragment key={w}>
-                <span className={`inline-block overflow-hidden pb-[0.1em] pt-[0.14em] align-top ${i === 3 ? "text-paper [-webkit-text-stroke:2px_#0a0a0a]" : ""}`}>
+                <span className={`-mb-[0.1em] -mt-[0.06em] inline-block overflow-hidden pb-[0.1em] pt-[0.14em] align-top ${i === 3 ? "text-paper [-webkit-text-stroke:2px_#0a0a0a]" : ""}`}>
                   <span className="inline-block transition-[font-stretch] duration-500 hover:[font-stretch:125%]">
                     <Letters text={w} />
                   </span>
@@ -138,18 +138,18 @@ export function Handshake() {
 
       <footer data-tone="dark" className="relative bg-ink pb-[120px] pt-[14vh] text-paper">
         <div className="shell">
-          <p className="mono mb-10 text-center font-bold text-acid">{hs.creditsTitle}</p>
+          <h2 className="mono mb-10 text-center font-bold text-acid">{hs.creditsTitle}</h2>
           <dl className="mx-auto max-w-[900px]">
             {credits.map(([k, v], i) => (
               <div key={i} className="credit grid grid-cols-2 items-baseline gap-6 py-2">
-                <dt className="mono text-right opacity-55">{k}</dt>
+                <dt className="mono text-right opacity-65">{k}</dt>
                 <dd className="display text-[clamp(22px,2.4vw,40px)] leading-[0.95]">{v}</dd>
               </div>
             ))}
           </dl>
 
           <div className="relative mt-[14vh] overflow-hidden">
-            <div ref={fin} className="display relative inline-block whitespace-nowrap leading-[0.78]">
+            <div ref={fin} style={{ fontSize: "46vw" }} className="display relative inline-block whitespace-nowrap leading-[0.78]">
               <span className="outline block" style={{ ["--stroke-color" as string]: "#39ff14", ["--stroke" as string]: "2px" }}>
                 {hs.fin}
               </span>
@@ -161,7 +161,7 @@ export function Handshake() {
 
           <div className="mono mt-8 flex flex-wrap items-center justify-between gap-4 border-t-2 border-paper/25 pt-5">
             <span>© {new Date().getFullYear()} {identity.name}</span>
-            <span className="opacity-60">{hs.end}</span>
+            <span className="opacity-70">{hs.end}</span>
             <button type="button" className="font-bold hover:text-acid" onClick={() => scrollToSection("title")} data-cursor={hs.cursorRewind}>
               {hs.rewind}
             </button>

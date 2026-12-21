@@ -3,12 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { gsap } from "../lib/gsap";
 import { useT } from "../lib/i18n";
-import { signal, when } from "../lib/reel";
+import { prefersReducedMotion, reel, signal, when } from "../lib/reel";
 import { sound } from "../lib/sound";
+
+const SEEN = "reel-rolled";
 
 /**
  * Scene 00: a film slate. Counts to 100 while the statue and fonts load,
- * claps, and wipes up to start the reel.
+ * claps, and wipes up to start the reel. It plays in full once per visit: a
+ * reload gets a quick clap, and coming back from a case file skips it.
  */
 export function Loader() {
   const root = useRef<HTMLDivElement>(null);
@@ -17,7 +20,7 @@ export function Loader() {
   const clapper = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLSpanElement>(null);
   const date = useRef<HTMLSpanElement>(null);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(() => reel.started);
   const t = useT();
   const lines = useRef(t.loader.lines);
   useEffect(() => {
@@ -25,6 +28,16 @@ export function Loader() {
   }, [t]);
 
   useEffect(() => {
+    if (reel.started) return;
+    let quick = prefersReducedMotion();
+    try {
+      quick ||= sessionStorage.getItem(SEEN) === "1";
+      sessionStorage.setItem(SEEN, "1");
+    } catch {
+      // storage blocked: the full slate plays
+    }
+    const minimum = quick ? 350 : 1500;
+
     const d = new Date();
     if (date.current) {
       date.current.textContent = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
@@ -34,7 +47,7 @@ export function Loader() {
     let fontsReady = false;
     const offHero = when("hero", () => (heroReady = true));
     document.fonts?.ready.then(() => (fontsReady = true));
-    const fallback = window.setTimeout(() => (heroReady = fontsReady = true), 9000);
+    const fallback = window.setTimeout(() => (heroReady = fontsReady = true), 7000);
 
     const t0 = performance.now();
     let display = 0;
@@ -46,7 +59,8 @@ export function Loader() {
       tl = gsap.timeline({ onComplete: () => setDone(true) });
       tl.to(clapper.current, { rotate: 0, duration: 0.22, ease: "power4.in" })
         .add(() => sound.clap())
-        .set(root.current, { backgroundColor: "#39ff14", color: "#0a0a0a" })
+        // a one-frame flash, which people who ask for less motion don't get
+        .set(root.current, prefersReducedMotion() ? {} : { backgroundColor: "#39ff14", color: "#0a0a0a" })
         .set(root.current, { backgroundColor: "#0a0a0a", color: "#efebe3" }, "+=0.07")
         .add(() => sound.whoosh(1.1))
         .add(() => signal("start"), "+=0.12")
@@ -55,10 +69,10 @@ export function Loader() {
 
     const loop = (now: number) => {
       const elapsed = now - t0;
-      const timeCap = Math.min(1, elapsed / 1700);
+      const timeCap = Math.min(1, elapsed / minimum);
       const assetCap = heroReady && fontsReady ? 1 : Math.min(0.9, 0.3 + elapsed / 6000);
       const target = Math.min(timeCap, assetCap) * 100;
-      display += (target - display) * 0.1;
+      display += (target - display) * (quick ? 0.3 : 0.12);
       if (target - display < 0.35) display = target;
       const n = Math.round(display);
       if (counter.current) counter.current.textContent = String(n).padStart(3, "0");
@@ -91,11 +105,15 @@ export function Loader() {
   return (
     <div
       ref={root}
-      className="fixed inset-0 z-[110] flex flex-col bg-ink text-paper"
+      className="slate fixed inset-0 z-[110] flex flex-col bg-ink text-paper"
       style={{ clipPath: "inset(0% 0% 0% 0%)" }}
       role="status"
       aria-label={t.loader.aria}
     >
+      {/* without JavaScript nothing would ever lift the slate */}
+      <noscript>
+        <style>{`.slate { display: none !important; }`}</style>
+      </noscript>
       <div className="shell pt-[26px]">
         {/* clapper sticks */}
         <div className="relative h-[46px] md:h-[64px]">

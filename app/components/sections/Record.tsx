@@ -102,14 +102,14 @@ export function Record() {
       <div className="sticky top-0 flex h-[100svh] flex-col overflow-hidden">
         <div className="shell flex items-start justify-between gap-6 pt-[100px] md:pt-[104px]">
           <div className="mono flex max-w-[40ch] flex-col gap-1">
-            <span className="font-bold">{t.record.title}</span>
-            <span className="opacity-60">{t.record.sub}</span>
+            <h2 className="font-bold">{t.record.title}</h2>
+            <span className="opacity-70">{t.record.sub}</span>
           </div>
-          <div className="mono text-right">
+          <div className="mono whitespace-nowrap text-right">
             <span className="block font-bold tabular-nums">
               {t.record.fact} {String(active + 1).padStart(2, "0")}/{String(records.length).padStart(2, "0")}
             </span>
-            <span className="block opacity-60">{rec.asOf}</span>
+            <span className="block opacity-70">{rec.asOf}</span>
           </div>
         </div>
 
@@ -155,7 +155,7 @@ export function Record() {
               <li
                 key={i}
                 className={`mono flex items-center justify-end gap-4 border-b-2 py-2 pl-10 transition-colors duration-300 first:border-t-2 ${
-                  i === active ? "border-volt text-volt" : "border-ink/15 text-ink/40"
+                  i === active ? "border-volt text-volt" : "border-ink/15 text-ink/55"
                 }`}
               >
                 <span className="display text-[34px] tracking-normal">
@@ -176,7 +176,7 @@ export function Record() {
             {rec.unit === "B" ? t.record.bytes : rec.unit} — {fact}.
           </p>
           <div className="mono flex flex-col justify-end gap-1 md:col-span-4 md:text-right">
-            <span className="opacity-60">{t.record.source}</span>
+            <span className="opacity-70">{t.record.source}</span>
             <span className="font-bold">{rec.source}</span>
           </div>
         </div>

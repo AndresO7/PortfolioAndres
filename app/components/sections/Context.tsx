@@ -109,7 +109,7 @@ export function Context() {
           <div className="flex items-center gap-4">
             <span className="bg-acid px-2 py-[2px] font-bold text-ink">07</span>
             <span className="font-bold">{c.kicker}</span>
-            <span className="hidden opacity-60 sm:inline">{c.question}</span>
+            <span className="hidden opacity-70 sm:inline">{c.question}</span>
           </div>
           <span className="hidden whitespace-nowrap font-bold md:inline">
             {c.window} · {fmt(WINDOW, numbers)} tokens
@@ -166,10 +166,12 @@ export function Context() {
               <li
                 key={i}
                 className={`border-[1.5px] px-2 py-1 transition-colors duration-300 ${
-                  i === step ? "border-acid bg-acid text-ink" : i < step ? "border-paper/50 text-paper/70" : "border-paper/20 text-paper/35"
+                  i === step ? "border-acid bg-acid text-ink" : i < step ? "border-paper/50 text-paper/80" : "border-paper/25 text-paper/55"
                 }`}
               >
-                {String(i + 1).padStart(2, "0")} {s.title}
+                {String(i + 1).padStart(2, "0")}
+                {/* a phone has room for the live step's name only */}
+                <span className={i === step ? "" : "sr-only sm:not-sr-only"}> {s.title}</span>
               </li>
             ))}
           </ol>

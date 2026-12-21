@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useInView, usePinProgress } from "../../lib/hooks";
 import { useT } from "../../lib/i18n";
-import { reel } from "../../lib/reel";
+import { prefersReducedMotion, reel } from "../../lib/reel";
 import { sound } from "../../lib/sound";
 
 /** one word per third of the scroll, in every language */
@@ -34,7 +34,7 @@ export function Manifesto() {
       phaseRef.current = next;
       setPhase(next);
       const f = frame.current;
-      if (f) {
+      if (f && !prefersReducedMotion()) {
         f.dataset.flash = "1";
         sound.thump();
         window.setTimeout(() => (f.dataset.flash = "0"), 90);
@@ -49,6 +49,7 @@ export function Manifesto() {
     const widths: number[] = [];
     let measuredFor = "";
     const t0 = performance.now();
+    const still = prefersReducedMotion();
     const loop = (now: number) => {
       // re-measure the loop width whenever the word (or the language) changes
       if (measuredFor !== lineRef.current) {
@@ -58,7 +59,8 @@ export function Manifesto() {
       const p = progress.current;
       smoothV += (reel.velocity - smoothV) * 0.15;
       const v = Math.max(-40, Math.min(40, smoothV));
-      const time = (now - t0) / 1000;
+      // rows drift by themselves, unless the visitor asked for less motion
+      const time = still ? 0 : (now - t0) / 1000;
       rows.current.forEach((r, i) => {
         const dir = i % 2 === 0 ? 1 : -1;
         const w = widths[i] || 1;
@@ -100,7 +102,7 @@ export function Manifesto() {
       </svg>
 
       <div ref={frame} className="manifesto-frame sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden" data-flash="0">
-        <p className="sr-only">{t.manifesto.sr}</p>
+        <h2 className="sr-only">{t.manifesto.sr}</h2>
         <div aria-hidden className="flex flex-col" style={{ filter: "var(--mblur)" }}>
           {Array.from({ length: ROWS }, (_, i) => {
             const d = Math.abs(i - CENTER);

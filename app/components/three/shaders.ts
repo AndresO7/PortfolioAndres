@@ -16,13 +16,30 @@ export const bayerGLSL = /* glsl */ `
   float bayer8(vec2 a) { return bayer4(0.5 * a) * 0.25 + bayer2(a); }
 `;
 
+/**
+ * uGlitch (0 → 1) tears the figure into horizontal bands, like a tape losing
+ * tracking: each band slides sideways and re-rolls fourteen times a second.
+ */
 export const statueVertex = /* glsl */ `
+  uniform float uGlitch;
+  uniform float uTime;
   varying vec3 vNormal;
   varying vec3 vWorld;
   varying vec3 vViewDir;
+  varying float vTear;
+  float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vWorld = wp.xyz;
+    float frame = floor(uTime * 14.0);
+    // two band sizes, so the tears come in thick slabs and thin slivers
+    float slab = floor(wp.y * 5.0 + hash(frame) * 3.0);
+    float sliver = floor(wp.y * 26.0);
+    float a = step(1.0 - uGlitch * 0.55, hash(slab + frame * 17.0));
+    float b = step(1.0 - uGlitch * 0.35, hash(sliver * 1.7 + frame * 5.0));
+    float shift = (hash(slab * 3.1 + frame) - 0.5) * a * 1.1 + (hash(sliver * 7.3 + frame) - 0.5) * b * 0.8;
+    vTear = shift * uGlitch;
+    wp.x += vTear;
     vNormal = normalize(mat3(modelMatrix) * normal);
     vViewDir = normalize(cameraPosition - wp.xyz);
     gl_Position = projectionMatrix * viewMatrix * wp;
@@ -39,9 +56,11 @@ export const statueFragment = /* glsl */ `
   uniform vec3 uInk;
   uniform vec3 uAcid;
   uniform vec3 uPaper;
+  uniform vec3 uVolt;
   varying vec3 vNormal;
   varying vec3 vWorld;
   varying vec3 vViewDir;
+  varying float vTear;
   ${bayerGLSL}
   void main() {
     float h = (vWorld.y - uMinY) / (uMaxY - uMinY);
@@ -57,7 +76,9 @@ export const statueFragment = /* glsl */ `
 
     vec2 cell = floor(gl_FragCoord.xy / uDot);
     float on = step(bayer8(cell), lum);
-    vec3 col = mix(uInk, uAcid, on);
+    // bands that slide far lose their colour: paper one way, volt the other
+    vec3 lit = mix(uAcid, vTear > 0.0 ? uPaper : uVolt, step(0.1, abs(vTear)));
+    vec3 col = mix(uInk, lit, on);
 
     // a paper scan line that sweeps the figure once per bar
     float scan = 1.0 - smoothstep(0.0, 0.006, abs(h - uScan));

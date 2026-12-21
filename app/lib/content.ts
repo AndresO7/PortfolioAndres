@@ -35,6 +35,17 @@ export type SceneId = (typeof sceneIds)[number];
 
 export type ArtifactKind = "quipu" | "noclip" | "sovran" | "quasar" | "funcode" | "lending";
 
+/** Project order on the stage, in the case files and in the sitemap. */
+export const projectIds: ArtifactKind[] = ["quipu", "noclip", "sovran", "quasar", "funcode", "lending"];
+
+/** Which entries of `lineage.items` and `lab.archiveItems` belong to a project. */
+export const caseLinks: Partial<Record<ArtifactKind, { lineage?: number; research?: number }>> = {
+  funcode: { lineage: 0, research: 1 },
+  quasar: { lineage: 1, research: 0 },
+  quipu: { lineage: 2 },
+  noclip: { lineage: 3 },
+};
+
 export interface Project {
   id: ArtifactKind;
   name: string;
@@ -66,11 +77,11 @@ export const contextTokens = [
 
 /** Numbers are the same in every language; only the sentences around them change. */
 export const recordValues = [
-  { value: 363, unit: "", source: "NOCLIP · tests/unit", asOf: "2026-09-25" },
-  { value: 57, unit: "", source: "Quipu · docs/MASTER-PLAN.md §13", asOf: "2026-07-26" },
-  { value: 300, unit: "B", source: "sovran-cost-calculator · specs", asOf: "2026-08-22" },
-  { value: 9, unit: "", source: "Quipu · docs/MASTER-PLAN.md §6.2", asOf: "2026-07-25" },
-  { value: 18, unit: "%", source: "NOCLIP · docs/NOTES.md", asOf: "2026-09-22" },
+  { project: "noclip", value: 363, unit: "", source: "NOCLIP · tests/unit", asOf: "2026-09-25" },
+  { project: "quipu", value: 57, unit: "", source: "Quipu · docs/MASTER-PLAN.md §13", asOf: "2026-07-26" },
+  { project: "sovran", value: 300, unit: "B", source: "sovran-cost-calculator · specs", asOf: "2026-08-22" },
+  { project: "quipu", value: 9, unit: "", source: "Quipu · docs/MASTER-PLAN.md §6.2", asOf: "2026-07-25" },
+  { project: "noclip", value: 18, unit: "%", source: "NOCLIP · docs/NOTES.md", asOf: "2026-09-22" },
 ] as const;
 
 const links = {
@@ -122,6 +133,16 @@ const packet = (l: { objective: string; files: string; consumed: string; produce
 const en = {
   lang: { en: "EN", es: "ES", label: "Language", switchTo: "Switch language" },
 
+  /** what search engines and link previews read */
+  seo: {
+    title: "Andres Ortiz — Software Engineer, AI Systems & Cloud Architecture",
+    description:
+      "Software engineer in Quito, Ecuador. I design and build AI systems — agents, MCP gateways, evaluation — and the software and cloud architecture that carries them to production.",
+    short: "AI systems · software & cloud architecture. Quito, Ecuador.",
+    imageAlt: "Andres Ortiz — Systems Reel 2026: a dithered statue and the name set in giant condensed type.",
+    skip: "Skip to content",
+  },
+
   sound: { on: "Sound on", off: "Sound off", label: "Sound", hint: "Best with sound — switch it on, bottom right" },
 
   profile: {
@@ -164,6 +185,11 @@ const en = {
     cursorClose: "Close",
     cutTo: "Cut to",
     cursorOpen: "Open",
+    play: "Play reel",
+    pause: "Pause",
+    timeline: "Reel timeline",
+    cursorSeek: "Seek",
+    cases: "Case files",
   },
 
   loader: {
@@ -238,6 +264,7 @@ const en = {
     result: "Result",
     learned: "Learned",
     repository: "Repository ↗",
+    caseFile: "Open the case file",
     alsoBuilt: "Also built",
     back: "↑ Back to the stage",
     projects: [
@@ -554,6 +581,36 @@ const en = {
     ],
   },
 
+  /** the page each project gets to itself */
+  caseFile: {
+    kicker: "Case file",
+    back: "Back to the reel",
+    drag: "Drag to rotate",
+    cursorDrag: "Rotate",
+    year: "Year",
+    context: "Context",
+    state: "State",
+    stack: "Stack",
+    code: "Code",
+    privateCode: "Private repository",
+    numbers: "On the record",
+    lab: "From the lab",
+    documents: "From its documents",
+    lineage: "In the lineage",
+    research: "Research",
+    next: "Next case",
+    cursorNext: "Next",
+    write: "Have a system like this one?",
+  },
+
+  notFound: {
+    code: "404",
+    titleA: "Scene",
+    titleB: "missing",
+    body: "This shot never made the cut, or the address has a typo.",
+    home: "Back to the reel",
+  },
+
   handshake: {
     kicker: "Handshake",
     question: "— What could you do for us?",
@@ -610,6 +667,15 @@ export type Content = typeof en;
 const es: Content = {
   lang: { en: "EN", es: "ES", label: "Idioma", switchTo: "Cambiar idioma" },
 
+  seo: {
+    title: "Andres Ortiz — Ingeniero de software, sistemas de IA y cloud",
+    description:
+      "Ingeniero de software en Quito, Ecuador. Diseño y construyo sistemas de IA — agentes, gateways MCP, evaluación — y la arquitectura de software y cloud que los lleva a producción.",
+    short: "Sistemas de IA · arquitectura de software y cloud. Quito, Ecuador.",
+    imageAlt: "Andres Ortiz — Reel de sistemas 2026: una estatua en dithering y el nombre en tipografía condensada gigante.",
+    skip: "Saltar al contenido",
+  },
+
   sound: { on: "Con sonido", off: "Sin sonido", label: "Sonido", hint: "Mejor con sonido — actívalo abajo a la derecha" },
 
   profile: {
@@ -651,6 +717,11 @@ const es: Content = {
     cursorClose: "Cerrar",
     cutTo: "Ir a",
     cursorOpen: "Abrir",
+    play: "Ver el reel",
+    pause: "Pausa",
+    timeline: "Línea de tiempo del reel",
+    cursorSeek: "Buscar",
+    cases: "Expedientes",
   },
 
   loader: {
@@ -725,6 +796,7 @@ const es: Content = {
     result: "Resultado",
     learned: "Aprendido",
     repository: "Repositorio ↗",
+    caseFile: "Abrir el expediente",
     alsoBuilt: "También construí",
     back: "↑ Volver al escenario",
     projects: [
@@ -1039,6 +1111,35 @@ const es: Content = {
       { title: "Dos agentes, una pregunta", body: "Para problemas de diseño abiertos, pasadas de investigación independientes de distintos agentes sobre el mismo build — y luego una síntesis en contratos." },
       { title: "La memoria es un archivo", body: "Las lecciones van a NOTES.md — una por entrada, actualizada en vez de duplicada — y CLAUDE.md / AGENTS.md viven en cada repositorio." },
     ],
+  },
+
+  caseFile: {
+    kicker: "Expediente",
+    back: "Volver al reel",
+    drag: "Arrastra para girar",
+    cursorDrag: "Girar",
+    year: "Año",
+    context: "Contexto",
+    state: "Estado",
+    stack: "Stack",
+    code: "Código",
+    privateCode: "Repositorio privado",
+    numbers: "En el registro",
+    lab: "Desde el lab",
+    documents: "De sus documentos",
+    lineage: "En el linaje",
+    research: "Investigación",
+    next: "Siguiente caso",
+    cursorNext: "Siguiente",
+    write: "¿Tienes un sistema como este?",
+  },
+
+  notFound: {
+    code: "404",
+    titleA: "Escena",
+    titleB: "perdida",
+    body: "Esta toma no llegó al corte final, o la dirección tiene un error.",
+    home: "Volver al reel",
   },
 
   handshake: {

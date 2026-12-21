@@ -15,6 +15,10 @@ export const reel = {
   mouseX: 0,
   mouseY: 0,
   started: false,
+  /** 0 → 1: how torn the statue is right now; a click on the title tops it up */
+  glitch: 0,
+  /** set by the browser's Back and Forward, so a page can return to where it was left */
+  cameBack: false,
   lenis: null as Lenis | null,
 };
 
@@ -55,7 +59,13 @@ export function scrollToSection(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
   if (reel.lenis) reel.lenis.scrollTo(el, { duration: 1.6 });
-  else el.scrollIntoView({ behavior: "smooth" });
+  else el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+}
+
+/** Scroll position that puts shot `i` of `count` in the middle of its slice of a pinned section. */
+export function shotY(section: HTMLElement, i: number, count: number) {
+  const top = section.getBoundingClientRect().top + window.scrollY;
+  return top + (section.offsetHeight - window.innerHeight) * ((i + 0.5) / count);
 }
 
 export const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));

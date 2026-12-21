@@ -60,8 +60,8 @@ export function Lineage() {
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <div className="shell absolute inset-x-0 top-[100px] flex items-start justify-between gap-6 md:top-[104px]">
           <div className="mono flex flex-col gap-1">
-            <span className="font-bold text-acid">{t.lineage.title}</span>
-            <span className="opacity-60">{t.lineage.sub}</span>
+            <h2 className="font-bold text-acid">{t.lineage.title}</h2>
+            <span className="max-w-[34ch] opacity-70 md:max-w-none">{t.lineage.sub}</span>
           </div>
           <span className="mono hidden font-bold md:block">{t.lineage.timeline}</span>
         </div>
@@ -77,7 +77,7 @@ export function Lineage() {
               className="lineage-panel relative flex w-[86vw] shrink-0 flex-col justify-center border-l-2 border-paper/25 pl-6 pr-[6vw] md:w-[64vw] md:pl-10"
               data-live="0"
             >
-              <span className="mono mb-4 opacity-60">
+              <span className="mono mb-4 opacity-70">
                 {String(i + 1).padStart(2, "0")} / {String(lineage.length).padStart(2, "0")}
               </span>
               <span
@@ -113,7 +113,7 @@ export function Lineage() {
             }}
           />
         </div>
-        <div className="absolute bottom-[92px] left-1/2 top-[160px] w-[2px] -translate-x-1/2 bg-signal" aria-hidden>
+        <div className="absolute bottom-[92px] left-1/2 top-[196px] w-[2px] md:top-[160px] -translate-x-1/2 bg-signal" aria-hidden>
           <span className="mono absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap bg-signal px-2 py-[2px] text-paper">
             {t.lineage.playhead}
           </span>

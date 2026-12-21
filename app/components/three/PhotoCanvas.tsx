@@ -1,9 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
+import { hasWebGL } from "../../lib/webgl";
+import { AdaptiveCanvas } from "./AdaptiveCanvas";
 
 const vertex = /* glsl */ `
   varying vec2 vUv;
@@ -22,7 +25,17 @@ const fragment = /* glsl */ `
   uniform float uCell;
   uniform float uReveal;
   uniform float uTime;
+  uniform vec2 uFocus;
+  uniform float uZoom;
+  uniform float uAspect;
   varying vec2 vUv;
+
+  // frame the photo around the face, covering the canvas whatever its shape
+  vec2 frame(vec2 uv) {
+    float ca = uRes.x / uRes.y;
+    vec2 span = ca > uAspect ? vec2(1.0, uAspect / ca) : vec2(ca / uAspect, 1.0);
+    return clamp(uFocus + (uv - 0.5) * span * uZoom, 0.0, 1.0);
+  }
 
   float luma(vec3 c) { return max(c.r, max(c.g, c.b)); }
 
@@ -35,8 +48,8 @@ const fragment = /* glsl */ `
     vec2 cellId = floor(rp / uCell);
     vec2 cellCenter = (cellId + 0.5) * uCell;
     vec2 sampleUv = (unrot * cellCenter) / uRes;
-    float l = smoothstep(0.035, 0.5, luma(texture2D(uTex, clamp(sampleUv, 0.0, 1.0)).rgb));
-    float r = pow(l, 0.8) * uCell * 0.64;
+    float l = smoothstep(0.075, 0.62, luma(texture2D(uTex, frame(clamp(sampleUv, 0.0, 1.0))).rgb));
+    float r = pow(l, 0.62) * uCell * 0.66;
     float d = length(rp - cellCenter);
     float dotMask = 1.0 - smoothstep(r - 0.8, r + 0.8, d);
 
@@ -50,9 +63,9 @@ const fragment = /* glsl */ `
     float lens = (1.0 - smoothstep(0.2, 0.205, md)) * uHover;
     vec2 off = vec2(0.006, 0.0) * (1.0 + sin(uTime * 3.0) * 0.3);
     vec3 photo = vec3(
-      texture2D(uTex, vUv + off).r,
-      texture2D(uTex, vUv).g,
-      texture2D(uTex, vUv - off).b
+      texture2D(uTex, frame(vUv + off)).r,
+      texture2D(uTex, frame(vUv)).g,
+      texture2D(uTex, frame(vUv - off)).b
     );
     photo *= 0.85 + 0.15 * step(0.5, fract(px.y / 3.0));
     photo = pow(photo, vec3(0.8)) * 1.35;
@@ -113,6 +126,10 @@ function Halftone({ reveal }: { reveal: RefObject<number> }) {
           uCell: { value: 12 },
           uReveal: { value: 0 },
           uTime: { value: 0 },
+          // where the face is, how much of the photo to show, and the photo's own shape
+          uFocus: { value: new THREE.Vector2(0.475, 0.455) },
+          uZoom: { value: 0.64 },
+          uAspect: { value: 547 / 678 },
         },
       }),
     [texture],
@@ -126,7 +143,7 @@ function Halftone({ reveal }: { reveal: RefObject<number> }) {
     u.uHover.value = hover.current;
     u.uMouse.value.lerp(mouse.current, 1 - Math.pow(0.0005, delta));
     // dots start coarse and resolve as the portrait scrolls into place
-    u.uCell.value = THREE.MathUtils.lerp(46, 7.5, Math.min(1, r * 1.25)) * dpr;
+    u.uCell.value = THREE.MathUtils.lerp(46, 6.5, Math.min(1, r * 1.25)) * dpr;
     u.uReveal.value = Math.min(1, r * 2.2);
     u.uTime.value = performance.now() / 1000;
   });
@@ -139,10 +156,10 @@ function Halftone({ reveal }: { reveal: RefObject<number> }) {
 }
 
 export default function PhotoCanvas({ reveal, active }: { reveal: RefObject<number>; active: boolean }) {
+  if (!hasWebGL()) return <Image src="/me.png" alt="" fill sizes="(min-width: 768px) 40vw, 100vw" className="object-cover" />;
   return (
-    <Canvas
-      dpr={[1, 2]}
-      frameloop={active ? "always" : "never"}
+    <AdaptiveCanvas
+      active={active}
       gl={{ antialias: false, alpha: false, powerPreference: "high-performance" }}
       onCreated={({ gl }) => gl.setClearColor("#0a0a0a")}
       style={{ width: "100%", height: "100%" }}
@@ -151,6 +168,6 @@ export default function PhotoCanvas({ reveal, active }: { reveal: RefObject<numb
       <Suspense fallback={null}>
         <Halftone reveal={reveal} />
       </Suspense>
-    </Canvas>
+    </AdaptiveCanvas>
   );
 }

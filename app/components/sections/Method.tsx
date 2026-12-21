@@ -14,7 +14,7 @@ import { Letters } from "../Letters";
  */
 export function Method() {
   const section = useRef<HTMLElement>(null);
-  const title = useRef<HTMLDivElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const ghost = useRef<HTMLSpanElement>(null);
   const t = useT();
   const m = t.method;
@@ -49,7 +49,7 @@ export function Method() {
   }, [t]);
 
   return (
-    <section id="method" ref={section} data-scene="method" data-tone="volt" className="relative bg-volt pb-[14vh] pt-[16vh] text-paper">
+    <section id="method" ref={section} data-scene="method" data-tone="volt" data-flow="read" className="relative bg-volt pb-[14vh] pt-[16vh] text-paper">
       <div className="shell">
         <div className="mono mb-6 flex items-center gap-4">
           <span className="bg-paper px-2 py-[2px] font-bold text-volt">06</span>
@@ -59,12 +59,12 @@ export function Method() {
 
         {/* the top padding leaves room for accents (MÉTODO) inside the clipping box */}
         <div className="overflow-hidden">
-          <div ref={title} className="display relative whitespace-nowrap pt-[0.16em] leading-[0.8]">
+          <h2 ref={title} style={{ fontSize: "20vw" }} className="display relative whitespace-nowrap pt-[0.16em] leading-[0.8]">
             <Letters text={m.title} />
             <span ref={ghost} className="invisible absolute left-0 top-0 [font-stretch:94%]" aria-hidden>
               {m.title}
             </span>
-          </div>
+          </h2>
         </div>
 
         <p className="lede mt-8 max-w-[40ch]">{m.lede}</p>
@@ -82,13 +82,13 @@ export function Method() {
                 <p className="method-in mt-4 max-w-[58ch] text-[16px] leading-relaxed text-paper/85 md:text-[17px]">{s.body}</p>
                 <blockquote className="method-quote mt-6 border-2 border-ink bg-ink p-5 text-paper md:p-6">
                   <p className="lede">“{s.quote}”</p>
-                  <p className="mono mt-3 normal-case italic tracking-normal opacity-60">{s.aside}</p>
+                  <p className="mono mt-3 normal-case italic tracking-normal opacity-70">{s.aside}</p>
                   {s.code && (
                     <code className="mono mt-4 block overflow-x-auto whitespace-pre border-t-2 border-paper/15 pt-3 normal-case tracking-normal text-acid">
                       $ {s.code}
                     </code>
                   )}
-                  <cite className="mono mt-4 block not-italic opacity-50">{s.source}</cite>
+                  <cite className="mono mt-4 block not-italic opacity-65">{s.source}</cite>
                 </blockquote>
               </div>
             </li>

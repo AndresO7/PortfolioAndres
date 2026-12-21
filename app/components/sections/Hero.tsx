@@ -7,7 +7,11 @@ import { useFitText, useInView, usePinProgress } from "../../lib/hooks";
 import { identity } from "../../lib/content";
 import { useT } from "../../lib/i18n";
 import { prefersReducedMotion, reel, when } from "../../lib/reel";
+import { sound } from "../../lib/sound";
 import { Letters } from "../Letters";
+
+/** Close to what useFitText settles on: what shows before it runs, or without JavaScript. */
+const ROW_SIZE = "min(31vw, calc((86svh - 200px) / 1.6))";
 
 const HeroCanvas = dynamic(() => import("../three/HeroCanvas"), { ssr: false });
 
@@ -64,7 +68,7 @@ export function Hero() {
         rowB.current.style.transform = `translate3d(${p * 42}vw, ${p * 6}vh, 0) skewX(${s}deg)`;
         rowB.current.style.fontStretch = `${stretch}%`;
       }
-      if (meta.current) meta.current.style.opacity = String(1 - Math.min(1, p * 2.2));
+      if (section.current) section.current.style.setProperty("--meta", String(1 - Math.min(1, p * 2.2)));
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -72,14 +76,25 @@ export function Hero() {
   }, [inView, progress]);
 
   return (
-    <section id="title" ref={section} data-scene="title" data-tone="dark" className="relative h-[240vh] bg-ink">
+    <section
+      id="title"
+      ref={section}
+      data-scene="title"
+      data-tone="dark"
+      className="relative h-[240vh] bg-ink"
+      // hit the statue and the tape loses tracking
+      onPointerDown={() => {
+        reel.glitch = 1;
+        sound.cut();
+      }}
+    >
       <div className="sticky top-0 h-[100svh] overflow-hidden">
         <h1 className="sr-only">
           {profile.name} — {profile.role}. {profile.focus}.
         </h1>
 
         <div className="shell absolute inset-x-0 top-[max(96px,11vh)]" aria-hidden>
-          <div ref={rowA} className="display relative origin-left whitespace-nowrap text-paper will-change-transform">
+          <div ref={rowA} style={{ fontSize: ROW_SIZE }} className="display relative origin-left whitespace-nowrap text-paper will-change-transform">
             <Letters text={profile.first} />
             <span ref={ghostA} className="invisible absolute left-0 top-0 [font-stretch:62%]">
               {profile.first}
@@ -88,7 +103,7 @@ export function Hero() {
         </div>
 
         <div className="shell absolute inset-x-0 bottom-[max(100px,11vh)]" aria-hidden>
-          <div ref={rowB} className="display relative origin-right whitespace-nowrap text-right text-paper will-change-transform">
+          <div ref={rowB} style={{ fontSize: ROW_SIZE }} className="display relative origin-right whitespace-nowrap text-right text-paper will-change-transform">
             <Letters text={profile.last} />
             <span ref={ghostB} className="invisible absolute right-0 top-0 [font-stretch:62%]">
               {profile.last}
@@ -102,23 +117,32 @@ export function Hero() {
 
         <div
           ref={meta}
+          style={{ opacity: "var(--meta, 1)" }}
           className="mono pointer-events-none absolute inset-x-0 top-1/2 hidden -translate-y-1/2 items-start justify-between px-[46px] md:flex md:px-[64px]"
         >
           <div className="overflow-hidden">
             <div className="flex flex-col gap-1">
               <span className="font-bold text-acid">{profile.role}</span>
-              <span className="max-w-[18ch] opacity-70 md:max-w-none">{profile.focus}</span>
+              <span className="opacity-75">{profile.focus}</span>
             </div>
           </div>
           <div className="overflow-hidden text-right">
             <div className="flex flex-col gap-1">
               <span className="font-bold">{profile.base}</span>
-              <span className="opacity-70">
+              <span className="opacity-75">
                 {profile.timezone} · ES / EN
               </span>
             </div>
           </div>
         </div>
+        {/* a phone has no room beside the statue: the same facts go under the name */}
+        <p
+          className="mono pointer-events-none absolute inset-x-0 bottom-[66px] flex justify-between px-[var(--gutter)] font-bold tracking-[0.08em] md:hidden"
+          style={{ opacity: "var(--meta, 1)" }}
+        >
+          <span className="text-acid">{profile.role}</span>
+          <span>{profile.base}</span>
+        </p>
       </div>
     </section>
   );
