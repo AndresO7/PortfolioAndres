@@ -1,15 +1,19 @@
 "use client";
 
+import Image from "next/image";
 import { Suspense, useEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Billboard, Text } from "@react-three/drei";
 import * as THREE from "three";
+import { AdaptiveCanvas } from "./AdaptiveCanvas";
 import { ditherMaterial, ditherMaterials, srgb } from "./shaders";
-import { clamp, easeInOutCubic, easeOutExpo, range, reel } from "../../lib/reel";
+import { hasWebGL } from "../../lib/webgl";
+import { projectIds, type ArtifactKind } from "../../lib/content";
+import { clamp, easeOutExpo, range, reel } from "../../lib/reel";
 
-type NumRef = RefObject<number>;
+export type NumRef = RefObject<number>;
 
-const COUNT = 6;
+const COUNT = projectIds.length;
 const PAPER = "#efebe3";
 const ACID = "#39ff14";
 const SIGNAL = "#ff3b1f";
@@ -31,23 +35,31 @@ const lineMat = (color: string, opacity = 1) =>
   new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity, toneMapped: false });
 const basicMat = (color: string) => new THREE.MeshBasicMaterial({ color, toneMapped: false });
 
+/** How far a figure builds by itself once it has the stage, before scroll takes it further. */
+const SELF_BUILD = 0.42;
+
 /**
- * One artifact's slot in the pinned scroll: it grows in, lives for its
- * sixth of the section (exposing a 0 → 1 local time), and spins out.
+ * One artifact's slot in the pinned scroll. It takes the stage as soon as its
+ * sixth of the section begins and starts building on its own, so there is a
+ * figure to look at wherever the visitor stops; scroll carries the 0 → 1 local
+ * time the rest of the way.
  */
 function Slot({ index, progress, children }: { index: number; progress: NumRef; children: (local: NumRef) => ReactNode }) {
   const group = useRef<THREE.Group>(null);
   const local = useRef(0);
+  const shown = useRef(0);
+  const built = useRef(0);
   useFrame((_, delta) => {
     const g = group.current;
     if (!g) return;
     const x = (progress.current ?? 0) * COUNT - index;
-    local.current = clamp(x);
-    let d = Math.abs(x - 0.5);
-    if (index === 0 && x < 0.5) d = 0;
-    if (index === COUNT - 1 && x > 0.5) d = 0;
-    const e = easeInOutCubic(1 - range(d, 0.34, 0.5));
-    g.visible = e > 0.002;
+    const live = (index === 0 || x >= 0) && (index === COUNT - 1 || x < 1);
+    shown.current = THREE.MathUtils.damp(shown.current, live ? 1 : 0, live ? 6 : 14, delta);
+    const e = shown.current;
+    if (live) built.current = Math.min(SELF_BUILD, built.current + delta * 0.4);
+    else if (e < 0.01) built.current = 0;
+    local.current = Math.max(clamp(x), built.current);
+    g.visible = e > 0.01;
     g.scale.setScalar(Math.max(0.001, e));
     const spin = (1 - e) * (x < 0.5 ? -1.6 : 1.6);
     g.rotation.y = THREE.MathUtils.damp(g.rotation.y, spin + reel.mouseX * 0.3, 10, delta);
@@ -621,38 +633,62 @@ function Network({ local }: { local: NumRef }) {
 
 /* ———————————————————— stage ———————————————————— */
 
+/** The figure each project puts on stage. */
+export const ARTIFACTS: Record<ArtifactKind, (props: { local: NumRef }) => ReactNode> = {
+  quipu: Quipu,
+  noclip: Maze,
+  sovran: House,
+  quasar: Grid,
+  funcode: Layers,
+  lending: Network,
+};
+
 function Stage({ progress }: { progress: NumRef }) {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const dpr = useThree((s) => s.viewport.dpr);
   useFrame((_, delta) => {
-    const narrow = size.width / size.height < 0.9;
-    const z = narrow ? 8.6 : 6.4;
+    const shape = size.width / size.height;
+    // stacked over the text, the stage is a short band with captions on top: drop the figure below them
+    const band = window.innerWidth < 1024;
+    // otherwise step back until the widest figure fits a narrow stage
+    const z = band ? 7.6 : Math.max(6.4, 7.35 / shape);
     camera.position.x = THREE.MathUtils.damp(camera.position.x, reel.mouseX * 0.25, 3, delta);
     camera.position.y = THREE.MathUtils.damp(camera.position.y, 1.9 + reel.mouseY * 0.2, 3, delta);
     camera.position.z = THREE.MathUtils.damp(camera.position.z, z, 3, delta);
-    camera.lookAt(0, -0.15, 0);
+    camera.lookAt(0, band ? 0.42 : -0.15, 0);
     ditherMaterials.forEach((m) => (m.uniforms.uDot.value = 2.5 * dpr));
   });
 
-  const artifacts = [Quipu, Maze, House, Grid, Layers, Network];
   return (
     <>
       <gridHelper args={[12, 24, "#3a3a36", "#1c1c1a"]} position={[0, -1.46, 0]} />
-      {artifacts.map((A, i) => (
-        <Slot key={i} index={i} progress={progress}>
-          {(local) => <A local={local} />}
-        </Slot>
-      ))}
+      {projectIds.map((id, i) => {
+        const Artifact = ARTIFACTS[id];
+        return (
+          <Slot key={id} index={i} progress={progress}>
+            {(local) => <Artifact local={local} />}
+          </Slot>
+        );
+      })}
     </>
   );
 }
 
-export default function WorkCanvas({ progress, active }: { progress: NumRef; active: boolean }) {
+export default function WorkCanvas({
+  progress,
+  active,
+  still,
+}: {
+  progress: NumRef;
+  active: boolean;
+  /** the live project's figure as a picture, for browsers that can't draw it */
+  still: { src: string; alt: string };
+}) {
+  if (!hasWebGL()) return <Image src={still.src} alt={still.alt} fill unoptimized className="object-contain" />;
   return (
-    <Canvas
-      dpr={[1, 2]}
-      frameloop={active ? "always" : "never"}
+    <AdaptiveCanvas
+      active={active}
       gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
       camera={{ fov: 34, position: [0, 1.9, 6.4], near: 0.1, far: 60 }}
       style={{ width: "100%", height: "100%" }}
@@ -661,6 +697,6 @@ export default function WorkCanvas({ progress, active }: { progress: NumRef; act
       <Suspense fallback={null}>
         <Stage progress={progress} />
       </Suspense>
-    </Canvas>
+    </AdaptiveCanvas>
   );
 }

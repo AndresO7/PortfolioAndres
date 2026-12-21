@@ -2,109 +2,82 @@
 
 import { useEffect, useRef, useState } from "react";
 import { sceneIds, type Locale } from "../lib/content";
-import { gsap, ScrollTrigger } from "../lib/gsap";
-import { setLocale, useLocale, useT } from "../lib/i18n";
-import { BEAT_MS, prefersReducedMotion, reel, scrollToSection, when } from "../lib/reel";
-import { sound, useSoundEnabled } from "../lib/sound";
+import { openDirector, useDirectorOpen } from "../lib/director";
+import { ScrollTrigger } from "../lib/gsap";
+import { setLocale, syncLocaleToPath, useLocale, useT } from "../lib/i18n";
+import { pause, SECONDS_PER_SCREEN, togglePlay, usePlaying } from "../lib/player";
+import { BEAT_MS, reel, scrollToSection, when } from "../lib/reel";
+import { aboutPath, casePath, homePath, LOCALE_NAMES, workPath } from "../lib/site";
+import { sound } from "../lib/sound";
+import { cut, CutLink } from "./Cut";
+import { DirectorButton } from "./director/Director";
+import { LangToggle } from "./hud/LangToggle";
+import { SoundToggle } from "./hud/SoundToggle";
+import { Timeline } from "./hud/Timeline";
+import { useHudTones } from "./hud/useHudTones";
 
 const pad = (n: number, l = 2) => String(Math.floor(n)).padStart(l, "0");
+const timecodeOf = (seconds: number) =>
+  `${pad(seconds / 3600)}:${pad((seconds / 60) % 60)}:${pad(seconds % 60)}:${pad((seconds % 1) * 60)}`;
 
-/** One viewport of scroll = this many seconds of reel. */
-const SECONDS_PER_SCREEN = 3.2;
-
-const LOCALES: Locale[] = ["en", "es"];
-const NAMES: Record<Locale, string> = { en: "English", es: "Español" };
-
-/** EN / ES as a two-cell switch; the live language is filled with the current colour. */
-function LangToggle({ locale, onPick, label, tabIndex }: { locale: Locale; onPick: (l: Locale) => void; label: string; tabIndex?: number }) {
-  return (
-    <div role="group" aria-label={label} className="lang pointer-events-auto flex border-[1.5px] border-current">
-      {LOCALES.map((l) => (
-        <button
-          key={l}
-          type="button"
-          lang={l}
-          aria-pressed={l === locale}
-          onClick={() => onPick(l)}
-          tabIndex={tabIndex}
-          className="lang-btn mono px-[6px] font-bold leading-[18px] transition-colors"
-          data-cursor={NAMES[l]}
-        >
-          {l.toUpperCase()}
-        </button>
-      ))}
-    </div>
-  );
-}
+/** These take over from playback, the way touching a player's controls does. */
+const SCROLL_KEYS = new Set(["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Escape", "Tab"]);
 
 /**
- * The viewfinder over the whole page: crop marks, a scroll-driven timecode,
- * a measured FPS counter, a 128 BPM beat, the current scene and the language
- * switch. The per-frame parts are written straight to the DOM from one rAF loop.
+ * The viewfinder over the whole reel, and its player: play / pause, a
+ * scroll-driven timecode, a scrubber cut into scenes, a measured FPS counter, a
+ * 128 BPM beat, the current scene and the language switch. The per-frame parts
+ * are written straight to the DOM from one rAF loop.
  */
 export function Hud() {
   const t = useT();
   const locale = useLocale();
-  const soundOn = useSoundEnabled();
-  /** tl, tr, bl, br — each corner takes the tone of whatever is under it */
-  const corners = useRef<(HTMLDivElement | null)[]>([]);
+  const playing = usePlaying();
+  const directing = useDirectorOpen();
   const timecode = useRef<HTMLSpanElement>(null);
+  const total = useRef<HTMLSpanElement>(null);
   const fps = useRef<HTMLSpanElement>(null);
   const sceneNum = useRef<HTMLSpanElement>(null);
   const sceneLabel = useRef<HTMLSpanElement>(null);
-  const bar = useRef<HTMLSpanElement>(null);
   const beats = useRef<HTMLSpanElement[]>([]);
-  const progress = useRef<HTMLDivElement>(null);
-  const wipe = useRef<HTMLDivElement>(null);
   const hudRoot = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const closer = useRef<HTMLButtonElement>(null);
   const labels = useRef(t);
   const relabel = useRef(true);
-  const switching = useRef(false);
+  const scene = useRef(0);
   const [visible, setVisible] = useState(false);
   const [menu, setMenu] = useState(false);
+  useHudTones(hudRoot);
 
   useEffect(() => when("start", () => setVisible(true)), []);
+  useEffect(() => syncLocaleToPath(), []);
 
   useEffect(() => {
     labels.current = t;
     relabel.current = true;
-    document.documentElement.lang = locale;
-  }, [t, locale]);
+  }, [t]);
 
   useEffect(() => {
     let raf = 0;
     let frames = 0;
     let lastFpsAt = performance.now();
-    let shownFps = 60;
     let lastScene = -1;
     let lastSceneId = "";
     let lastBeat = -1;
     let sections: HTMLElement[] = [];
     let sectionsAt = 0;
-    let tick = 0;
-
-    // Hit-test the page under a corner, skipping the HUD's own clickable controls.
-    const toneAt = (x: number, y: number) => {
-      const under = document.elementsFromPoint(x, y).find((el) => !hudRoot.current?.contains(el));
-      return (under?.closest("[data-tone]") as HTMLElement | null)?.dataset.tone ?? "dark";
-    };
 
     const loop = (now: number) => {
       frames++;
       if (now - lastFpsAt >= 500) {
         const measured = (frames * 1000) / (now - lastFpsAt);
-        shownFps = Math.min(120, measured);
         frames = 0;
         lastFpsAt = now;
-        if (fps.current) fps.current.textContent = `${pad(shownFps)} FPS`;
+        if (fps.current) fps.current.textContent = `${pad(Math.min(120, measured))} FPS`;
       }
 
-      const time = (reel.scrollY / window.innerHeight) * SECONDS_PER_SCREEN;
-      const f = (time % 1) * 60;
-      if (timecode.current) {
-        timecode.current.textContent = `${pad(time / 3600)}:${pad((time / 60) % 60)}:${pad(time % 60)}:${pad(f)}`;
-      }
-      if (progress.current) progress.current.style.transform = `scaleX(${reel.progress})`;
+      if (timecode.current) timecode.current.textContent = timecodeOf((reel.scrollY / window.innerHeight) * SECONDS_PER_SCREEN);
 
       const beat = Math.floor(now / BEAT_MS) % 4;
       if (beat !== lastBeat) {
@@ -115,6 +88,9 @@ export function Hud() {
       if (now - sectionsAt > 1000) {
         sections = Array.from(document.querySelectorAll<HTMLElement>("[data-scene]"));
         sectionsAt = now;
+        if (total.current && reel.lenis) {
+          total.current.textContent = `/ ${timecodeOf((reel.lenis.limit / window.innerHeight) * SECONDS_PER_SCREEN).slice(3, 8)}`;
+        }
       }
       const mid = window.innerHeight * 0.5;
       let current = 0;
@@ -130,27 +106,10 @@ export function Hud() {
         lastSceneId = id;
         const idx = sceneIds.indexOf(id);
         if (idx >= 0) {
+          scene.current = idx;
           if (sceneNum.current) sceneNum.current.textContent = pad(idx + 1);
           if (sceneLabel.current) sceneLabel.current.textContent = `— ${labels.current.scenes[id]}`;
-          if (bar.current) bar.current.textContent = `${labels.current.hud.bar} ${pad(idx + 1)}/${pad(sceneIds.length)}`;
         }
-      }
-
-      if (tick++ % 3 === 0) {
-        const w = window.innerWidth;
-        const h = window.innerHeight;
-        // sample where the HUD text actually sits
-        const points: [number, number][] = [
-          [72, 40],
-          [w - 72, 40],
-          [72, h - 38],
-          [w - 72, h - 38],
-        ];
-        corners.current.forEach((el, i) => {
-          if (!el) return;
-          const tone = toneAt(points[i][0], points[i][1]);
-          if (el.dataset.tone !== tone) el.dataset.tone = tone;
-        });
       }
 
       raf = requestAnimationFrame(loop);
@@ -159,19 +118,57 @@ export function Hud() {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const openedOnce = useRef(false);
+  // Scrolling by hand takes over from playback.
   useEffect(() => {
-    if (openedOnce.current) sound.whoosh(0.6);
-    openedOnce.current = true;
-  }, [menu]);
+    if (!playing) return;
+    const onKey = (e: KeyboardEvent) => SCROLL_KEYS.has(e.key) && !(e.target as Element).closest?.("[data-play]") && pause();
+    window.addEventListener("wheel", pause, { passive: true });
+    window.addEventListener("touchmove", pause, { passive: true });
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("wheel", pause);
+      window.removeEventListener("touchmove", pause);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [playing]);
 
+  // ← and → jump between scenes, like chapter keys on a player.
   useEffect(() => {
-    if (!reel.lenis) return;
-    if (menu) reel.lenis.stop();
-    else if (reel.started) reel.lenis.start();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    if (!visible || menu || directing) return;
+    const onKey = (e: KeyboardEvent) => {
+      const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (!dir || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if ((e.target as Element).closest?.("input, textarea, select, [contenteditable], pre")) return;
+      const next = scene.current + dir;
+      if (next < 0 || next >= sceneIds.length) return;
+      e.preventDefault();
+      pause();
+      scrollToSection(sceneIds[next]);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
+  }, [visible, menu, directing]);
+
+  const openedOnce = useRef(false);
+  useEffect(() => {
+    const page = document.getElementById("content");
+    if (openedOnce.current) sound.whoosh(0.6);
+    if (menu) {
+      openedOnce.current = true;
+      pause();
+      reel.lenis?.stop();
+      closer.current?.focus({ preventScroll: true });
+    } else if (openedOnce.current) {
+      if (reel.started) reel.lenis?.start();
+      opener.current?.focus({ preventScroll: true });
+    }
+    if (page) page.inert = menu;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      if (page) page.inert = false;
+    };
   }, [menu]);
 
   const go = (id: string) => {
@@ -184,147 +181,121 @@ export function Hud() {
    * page is re-measured and scrolled back to the same point of the same scene.
    */
   const switchTo = (next: Locale) => {
-    if (next === locale || switching.current) return;
     const anchor = Array.from(document.querySelectorAll<HTMLElement>("[data-scene]")).find(
       (s) => s.getBoundingClientRect().bottom > 0,
     );
     const into = anchor ? -anchor.getBoundingClientRect().top : 0;
-    const swap = () => {
-      setLocale(next);
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          ScrollTrigger.refresh();
-          if (!anchor) return;
-          const y = anchor.getBoundingClientRect().top + window.scrollY + into;
-          if (reel.lenis) reel.lenis.scrollTo(y, { immediate: true, force: true });
-          else window.scrollTo(0, y);
-        }),
-      );
-    };
-
-    const el = wipe.current;
-    if (!el || prefersReducedMotion()) {
-      swap();
-      return;
-    }
-    switching.current = true;
-    sound.whoosh(1.1);
-    el.querySelector("[data-wipe-code]")!.textContent = next.toUpperCase();
-    el.querySelector("[data-wipe-name]")!.textContent = NAMES[next];
-    gsap
-      .timeline({ onComplete: () => (switching.current = false) })
-      .set(el, { display: "flex", clipPath: "inset(0% 0% 100% 0%)" })
-      .to(el, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.38, ease: "expo.in" })
-      .add(swap)
-      .to(el, { clipPath: "inset(100% 0% 0% 0%)", duration: 0.6, ease: "expo.out", delay: 0.2 })
-      .set(el, { display: "none" });
+    pause();
+    cut({
+      big: next.toUpperCase(),
+      small: LOCALE_NAMES[next],
+      act: () => {
+        setLocale(next);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            ScrollTrigger.refresh();
+            if (!anchor) return;
+            const y = anchor.getBoundingClientRect().top + window.scrollY + into;
+            if (reel.lenis) reel.lenis.scrollTo(y, { immediate: true, force: true });
+            else window.scrollTo(0, y);
+          }),
+        );
+      },
+    });
   };
+
+  const hrefs = { en: homePath("en"), es: homePath("es") };
 
   return (
     <>
       <div
         ref={hudRoot}
+        // readouts, not content: keep timecodes out of search snippets
+        data-nosnippet
         className={`hud pointer-events-none fixed inset-0 z-[80] transition-opacity duration-700 ${
           visible ? "opacity-100" : "opacity-0"
         }`}
-        aria-hidden={!visible}
+        inert={!visible || menu}
       >
-        <div
-          ref={(el) => {
-            corners.current[0] = el;
-          }}
-          className="hud-c absolute left-0 top-0"
-          data-tone="dark"
-        >
+        <div className="letterbox top-0" data-bar="top" data-on="0" aria-hidden />
+        <div className="letterbox bottom-0" data-bar="bottom" data-on="0" aria-hidden />
+
+        <div className="hud-c absolute left-0 top-0" data-corner="tl" data-tone="dark">
           <span className="crop tl" style={{ top: 20, left: 20 }} />
-          <div className="absolute left-[46px] top-[34px] flex items-center gap-6 whitespace-nowrap md:left-[64px] md:gap-10">
-            <span className="mono font-bold">Andres Ortiz</span>
-            <span className="mono hidden opacity-60 md:inline">{t.hud.reel}</span>
-            <span className="mono hidden items-center gap-2 lg:inline-flex">
-              <span className="rec-dot inline-block h-[7px] w-[7px] rounded-full bg-signal" />
-              <span className="opacity-80">REC</span>
+          <div className="absolute left-[46px] top-[32px] flex items-center gap-6 whitespace-nowrap md:left-[64px] md:gap-8">
+            <span className="mono flex items-center gap-[10px] font-bold">
+              <span className="rec-dot inline-block h-[9px] w-[9px] rounded-full bg-signal max-md:hidden" aria-hidden />
+              Andres Ortiz
             </span>
+            <span className="mono hidden opacity-80 lg:inline">{t.hud.reel}</span>
           </div>
         </div>
 
-        <div
-          ref={(el) => {
-            corners.current[1] = el;
-          }}
-          className="hud-c absolute right-0 top-0"
-          data-tone="dark"
-        >
+        <div className="hud-c absolute inset-x-0 top-0 max-xl:hidden" data-corner="tc" data-tone="dark">
+          {/* its own ground: the stage under it can be half ink, half paper */}
+          <DirectorButton className="mono pointer-events-auto absolute left-1/2 top-[27px] flex -translate-x-1/2 items-center gap-3 whitespace-nowrap border-2 border-acid bg-ink px-4 py-[4px] font-bold text-acid transition-colors hover:bg-acid hover:text-ink">
+            {t.director.heroKicker} {t.director.open}
+          </DirectorButton>
+        </div>
+
+        <div className="hud-c absolute right-0 top-0" data-corner="tr" data-tone="dark">
           <span className="crop tr" style={{ top: 20, right: 20 }} />
-          <div className="absolute right-[46px] top-[30px] flex items-center gap-4 whitespace-nowrap md:right-[64px] md:gap-6">
-            <LangToggle locale={locale} onPick={switchTo} label={t.lang.label} tabIndex={visible ? 0 : -1} />
+          <div className="absolute right-[42px] top-[28px] flex items-center gap-3 whitespace-nowrap md:right-[64px] md:gap-5">
+            <LangToggle locale={locale} hrefs={hrefs} onPick={switchTo} label={t.lang.label} />
+            <span className="mono hidden font-bold md:inline" aria-hidden>
+              <span ref={sceneNum}>01</span>{" "}
+              <span ref={sceneLabel}>— {t.scenes.title}</span>
+            </span>
             <button
+              ref={opener}
               type="button"
               onClick={() => setMenu(true)}
-              className="mono pointer-events-auto flex items-center gap-3 px-1 py-1 font-bold"
+              className="hud-button mono pointer-events-auto flex items-center gap-2 border-[1.5px] border-current px-[10px] py-[3px] font-bold transition-colors"
               data-cursor={t.hud.cursorIndex}
               aria-label={t.hud.openIndex}
-              tabIndex={visible ? 0 : -1}
+              aria-expanded={menu}
             >
-              <span ref={sceneNum}>01</span>
-              <span ref={sceneLabel} className="hidden sm:inline">
-                — {t.scenes.title}
+              {t.hud.menu}
+              <span className="flex flex-col gap-[3px]" aria-hidden>
+                <i className="block h-[2px] w-[14px] bg-current" />
+                <i className="block h-[2px] w-[14px] bg-current" />
               </span>
-              <span className="inline-block border-[1.5px] border-current px-[5px] leading-[14px]">+</span>
             </button>
           </div>
         </div>
 
-        <div
-          ref={(el) => {
-            corners.current[2] = el;
-          }}
-          className="hud-c absolute bottom-0 left-0 right-0"
-          data-tone="dark"
-        >
+        <div className="hud-c absolute bottom-0 left-0 right-0" data-corner="bl" data-tone="dark">
           <span className="crop bl" style={{ bottom: 20, left: 20 }} />
-          <div className="absolute bottom-[32px] left-[46px] flex items-center gap-8 whitespace-nowrap md:left-[64px] md:gap-14">
-            <span ref={timecode} className="mono font-bold tabular-nums">
-              00:00:00:00
+          <div className="absolute bottom-[26px] left-[42px] flex items-center gap-1 whitespace-nowrap md:left-[60px] md:gap-6">
+            <button
+              type="button"
+              onClick={togglePlay}
+              className="mono pointer-events-auto flex h-9 min-w-11 items-center gap-[10px] px-1 font-bold"
+              aria-label={playing ? t.hud.pause : t.hud.play}
+              data-cursor={playing ? t.hud.pause : t.hud.play}
+              data-play
+            >
+              <span className={`play-icon ${playing ? "is-playing" : ""}`} aria-hidden />
+              <span className="hidden sm:inline">{playing ? t.hud.pause : t.hud.play}</span>
+            </button>
+            <span className="mono tabular-nums" aria-hidden>
+              <span ref={timecode} className="font-bold">
+                00:00:00:00
+              </span>{" "}
+              <span ref={total} className="hidden opacity-80 md:inline" />
             </span>
-            <span ref={fps} className="mono hidden opacity-60 tabular-nums sm:inline">
+            <span ref={fps} className="mono hidden opacity-80 tabular-nums lg:inline" aria-hidden>
               60 FPS
             </span>
           </div>
-          <div className="absolute bottom-[12px] left-[20px] right-[20px] h-[2px] opacity-25" style={{ background: "currentColor" }} />
-          <div
-            ref={progress}
-            className="absolute bottom-[12px] left-[20px] right-[20px] h-[2px] origin-left"
-            style={{ background: "currentColor", transform: "scaleX(0)" }}
-          />
+          <Timeline t={t} />
         </div>
 
-        <div
-          ref={(el) => {
-            corners.current[3] = el;
-          }}
-          className="hud-c absolute bottom-0 right-0"
-          data-tone="dark"
-        >
+        <div className="hud-c absolute bottom-0 right-0" data-corner="br" data-tone="dark">
           <span className="crop br" style={{ bottom: 20, right: 20 }} />
-          <div className="absolute bottom-[32px] right-[46px] flex items-center gap-5 whitespace-nowrap md:right-[64px] md:gap-10">
-            <button
-              type="button"
-              onClick={() => sound.toggle()}
-              aria-pressed={soundOn}
-              aria-label={t.sound.label}
-              tabIndex={visible ? 0 : -1}
-              className="mono pointer-events-auto flex items-center gap-2 font-bold"
-              data-cursor={soundOn ? t.sound.on : t.sound.off}
-            >
-              <span className="eq flex h-[12px] items-end gap-[2px]" data-on={soundOn ? "1" : "0"} aria-hidden>
-                {[0, 1, 2, 3].map((i) => (
-                  <i key={i} className="block w-[2px] bg-current" style={{ animationDelay: `${i * -0.23}s` }} />
-                ))}
-              </span>
-              <span className="hidden sm:inline">{soundOn ? t.sound.on : t.sound.off}</span>
-            </button>
-            <span className="mono hidden opacity-60 lg:inline">128 BPM</span>
-            <span className="flex gap-[5px]">
+          <div className="absolute bottom-[26px] right-[46px] flex items-center gap-4 whitespace-nowrap md:right-[64px] md:gap-7">
+            <SoundToggle t={t} />
+            <span className="hidden gap-[5px] sm:flex" aria-hidden>
               {[0, 1, 2, 3].map((i) => (
                 <span
                   key={i}
@@ -335,79 +306,103 @@ export function Hud() {
                 />
               ))}
             </span>
-            <span ref={bar} className="mono font-bold">
-              {t.hud.bar} 01/{pad(sceneIds.length)}
-            </span>
           </div>
         </div>
       </div>
 
-      <nav
-        className={`fixed inset-0 z-[90] flex flex-col bg-acid text-ink transition-[clip-path] duration-700 ease-[cubic-bezier(.77,0,.18,1)] ${
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={t.hud.index}
+        inert={!menu}
+        data-lenis-prevent
+        className={`fixed inset-0 z-[90] flex flex-col overflow-y-auto bg-acid text-ink transition-[clip-path] duration-700 ease-[cubic-bezier(.77,0,.18,1)] ${
           menu ? "[clip-path:inset(0_0_0_0)]" : "pointer-events-none [clip-path:inset(0_0_100%_0)]"
         }`}
-        aria-hidden={!menu}
-        aria-label={t.hud.index}
       >
         <div className="shell flex items-center justify-between gap-6 pt-[30px]">
           <span className="mono font-bold">{t.hud.index}</span>
           <div className="flex items-center gap-6">
             <div className="lang-menu">
-              <LangToggle locale={locale} onPick={switchTo} label={t.lang.label} tabIndex={menu ? 0 : -1} />
+              <LangToggle locale={locale} hrefs={hrefs} onPick={switchTo} label={t.lang.label} />
             </div>
-            <button
-              type="button"
-              className="mono font-bold"
-              onClick={() => setMenu(false)}
-              tabIndex={menu ? 0 : -1}
-              data-cursor={t.hud.cursorClose}
-            >
+            <button ref={closer} type="button" className="mono font-bold" onClick={() => setMenu(false)} data-cursor={t.hud.cursorClose}>
               {t.hud.close}
             </button>
           </div>
         </div>
-        <ol className="shell mt-6 flex flex-1 flex-col justify-center pb-10">
-          {sceneIds.map((id, i) => (
-            <li key={id} className="border-t-2 border-ink last:border-b-2">
-              <button
-                type="button"
-                tabIndex={menu ? 0 : -1}
-                onClick={() => go(id)}
-                className="group flex w-full items-baseline gap-6 py-[0.35vh] text-left transition-colors hover:bg-ink hover:text-acid"
-                data-cursor={t.hud.cutTo}
-              >
-                <span className="mono w-10 shrink-0 pl-2">{pad(i + 1)}</span>
-                <span className="display text-[clamp(28px,6.2vh,76px)] leading-[0.95] transition-[font-stretch] duration-500 group-hover:[font-stretch:125%]">
-                  {t.scenes[id]}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
-      {/* the language cut */}
-      <div
-        ref={wipe}
-        className="pointer-events-none fixed inset-0 z-[105] hidden flex-col items-center justify-center bg-acid text-ink"
-        aria-hidden
-      >
-        <span data-wipe-code className="display" style={{ fontSize: "min(62vh, 60vw)", lineHeight: 0.8 }} />
-        <span data-wipe-name className="mono mt-6 font-bold" />
+        <div className="shell mt-6 grid flex-1 content-center gap-x-14 gap-y-8 pb-10 md:grid-cols-[1fr_clamp(220px,24vw,360px)]">
+          <nav aria-label={t.hud.index}>
+            <ol>
+              {sceneIds.map((id, i) => (
+                <li key={id} className="border-t-2 border-ink last:border-b-2">
+                  <a
+                    href={`#${id}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      go(id);
+                    }}
+                    className="group flex w-full items-baseline gap-6 py-[0.35vh] text-left transition-colors hover:bg-ink hover:text-acid"
+                    data-cursor={t.hud.cutTo}
+                  >
+                    <span className="mono w-10 shrink-0 pl-2">{pad(i + 1)}</span>
+                    <span className="display text-[clamp(26px,5.8vh,76px)] leading-[0.95] transition-[font-stretch] duration-500 group-hover:[font-stretch:125%]">
+                      {t.scenes[id]}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
+          <nav aria-label={t.hud.cases} className="md:self-end">
+            <button
+              type="button"
+              onClick={() => {
+                setMenu(false);
+                openDirector();
+              }}
+              className="display mb-8 block w-full bg-ink px-4 py-4 text-left text-[30px] leading-[0.92] text-acid transition-colors hover:bg-paper hover:text-ink"
+              data-cursor={t.director.cursorOpen}
+            >
+              <span className="mono mb-2 block font-bold">{t.director.heroKicker}</span>
+              {t.director.open}&nbsp;→
+            </button>
+            <ul className="mb-8 grid grid-cols-2 gap-2">
+              {[
+                [aboutPath(locale), t.site.about],
+                [workPath(locale), t.site.work],
+              ].map(([href, label]) => (
+                <li key={href}>
+                  <CutLink
+                    href={href}
+                    big={label}
+                    small={t.hud.reel}
+                    className="display block border-2 border-ink px-3 py-3 text-[24px] leading-none transition-colors hover:bg-ink hover:text-acid"
+                  >
+                    {label}
+                  </CutLink>
+                </li>
+              ))}
+            </ul>
+            <p className="mono mb-2 font-bold">{t.hud.cases}</p>
+            <ul className="border-b-2 border-ink">
+              {t.work.projects.map((p) => (
+                <li key={p.id} className="border-t-2 border-ink">
+                  <CutLink
+                    href={casePath(locale, p.id)}
+                    big={p.name}
+                    small={t.caseFile.kicker}
+                    className="flex items-baseline justify-between gap-4 px-2 py-2 transition-colors hover:bg-ink hover:text-acid"
+                  >
+                    <span className="display text-[24px] leading-none">{p.name}</span>
+                    <span className="mono">{p.year}</span>
+                  </CutLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
       </div>
-
-      <style>{`
-        .hud-c { --hud-fg: var(--color-paper); --hud-inv: var(--color-ink); color: var(--hud-fg); transition: color .35s ease; }
-        .hud-c[data-tone="light"] { --hud-fg: var(--color-ink); --hud-inv: var(--color-paper); }
-        .lang-menu { --hud-fg: var(--color-ink); --hud-inv: var(--color-acid); }
-        .beat[data-on="1"] { background: currentColor; }
-        .eq i { height: 3px; transform-origin: bottom; transition: height .3s; }
-        .eq[data-on="1"] i { height: 12px; animation: eq .47s ease-in-out infinite alternate; }
-        @keyframes eq { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
-        @media (prefers-reduced-motion: reduce) { .eq[data-on="1"] i { animation: none; } }
-        .lang-btn[aria-pressed="true"] { background: var(--hud-fg); color: var(--hud-inv); }
-        .lang-btn[aria-pressed="false"]:hover { opacity: .6; }
-      `}</style>
     </>
   );
 }

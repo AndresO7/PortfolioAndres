@@ -1,6 +1,29 @@
 @import "tailwindcss";
 
 /*
+ * The two faces, self-hosted and preloaded by RootShell: the Latin files from
+ * Fontsource (SIL Open Font License), under names that never change.
+ */
+@font-face {
+  font-family: "Archivo Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url("/fonts/archivo-variable.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("/fonts/jetbrains-mono-variable.woff2") format("woff2");
+}
+
+/* laptops: wide enough for two columns, too short for everything in them */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 940px));
+
+/*
  * Palette: the original black + neon green, pushed brutalist with a cream
  * "paper", an electric "volt" blue and a red reserved for REC / errors.
  */
@@ -19,8 +42,8 @@
 
 :root {
   --gutter: clamp(16px, 3.2vw, 48px);
-  --hud-top: #efebe3;
-  --hud-bottom: #efebe3;
+  /* height of the bars that close in over reading sections */
+  --letterbox: 66px;
 }
 
 html {
@@ -46,58 +69,111 @@ body {
   color: var(--color-ink);
 }
 
-/* ——— Type primitives ——— */
+/* ——— Type primitives ———
+ * In the components layer, so a utility on the element (leading-, tracking-,
+ * text-, normal-case) always wins over them.
+ */
 
-.mono {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  line-height: 1.5;
+@layer components {
+  /* labels and readouts: never under 12.5px, and they grow with the screen */
+  .mono {
+    font-family: var(--font-mono);
+    font-size: clamp(12.5px, 8px + 0.36vw, 16px);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.5;
+  }
+
+  .mono-lg {
+    font-family: var(--font-mono);
+    font-size: clamp(13.5px, 9px + 0.42vw, 18px);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.55;
+  }
+
+  /* running text */
+  .copy {
+    font-family: var(--font-display);
+    font-weight: 450;
+    font-size: clamp(16px, 10px + 0.46vw, 21px);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  /* Condensed black caps — the "EASE" register */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-stretch: 62%;
+    text-transform: uppercase;
+    line-height: 0.8;
+    letter-spacing: -0.005em;
+  }
+
+  /* Extended black caps — the "NEVER" register */
+  .display-wide {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-stretch: 125%;
+    text-transform: uppercase;
+    line-height: 0.86;
+    letter-spacing: -0.02em;
+  }
+
+  .hollow {
+    color: transparent;
+    -webkit-text-stroke-width: var(--stroke, 2px);
+    -webkit-text-stroke-color: var(--stroke-color, #0a0a0a);
+  }
+
+  .lede {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-stretch: 100%;
+    font-size: clamp(20px, 2.1vw, 36px);
+    line-height: 1.18;
+    letter-spacing: -0.012em;
+    text-wrap: pretty;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    border: 1.5px solid currentColor;
+    padding: 7px 11px 6px;
+    font-family: var(--font-mono);
+    font-size: clamp(12.5px, 8px + 0.32vw, 15px);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* the number and question that open a scene */
+  .kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 16px;
+    row-gap: 4px;
+    font-family: var(--font-mono);
+    font-size: clamp(13px, 9px + 0.42vw, 18px);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1.5;
+  }
 }
 
-.mono-lg {
-  font-family: var(--font-mono);
-  font-size: clamp(12px, 0.95vw, 14px);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  line-height: 1.55;
-}
-
-/* Condensed black caps — the "EASE" register */
-.display {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-stretch: 62%;
-  text-transform: uppercase;
-  line-height: 0.8;
-  letter-spacing: -0.005em;
-}
-
-/* Extended black caps — the "NEVER" register */
-.display-wide {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-stretch: 125%;
-  text-transform: uppercase;
-  line-height: 0.86;
-  letter-spacing: -0.02em;
-}
-
-.outline {
-  color: transparent;
-  -webkit-text-stroke-width: var(--stroke, 2px);
-  -webkit-text-stroke-color: var(--stroke-color, #0a0a0a);
-}
-
-.lede {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-stretch: 100%;
-  font-size: clamp(20px, 2.1vw, 34px);
-  line-height: 1.12;
-  letter-spacing: -0.015em;
+/*
+ * Type that only decorates (letters split for animation, hidden twins used to
+ * measure, digits on a strip) is painted from an attribute. The words then
+ * exist once in the document, for search engines and screen readers alike.
+ */
+[data-ch]::before {
+  content: attr(data-ch);
 }
 
 /* ——— Layout primitives ——— */
@@ -105,10 +181,6 @@ body {
 .shell {
   padding-left: var(--gutter);
   padding-right: var(--gutter);
-}
-
-.rule {
-  border-top: 2px solid currentColor;
 }
 
 .letter {
@@ -132,17 +204,173 @@ body {
 .crop.bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
 .crop.br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
 
-.chip {
-  display: inline-flex;
+/* ——— Focus ——— */
+
+/* two rings, so one of them shows on every section colour */
+:focus-visible {
+  outline: 3px solid var(--color-paper);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 8px var(--color-ink);
+}
+
+.skip-link {
+  position: fixed;
+  left: 20px;
+  top: 20px;
+  z-index: 130;
+  padding: 12px 16px;
+  background: var(--color-acid);
+  color: var(--color-ink);
+  font-weight: 700;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* ——— Viewfinder ——— */
+
+.hud-c {
+  --hud-fg: var(--color-paper);
+  --hud-inv: var(--color-ink);
+  color: var(--hud-fg);
+  transition: color 0.35s ease;
+}
+.hud-c[data-tone="light"] {
+  --hud-fg: var(--color-ink);
+  --hud-inv: var(--color-paper);
+}
+.lang-menu {
+  --hud-fg: var(--color-ink);
+  --hud-inv: var(--color-acid);
+}
+.lang-btn[aria-current="true"] {
+  background: var(--hud-fg);
+  color: var(--hud-inv);
+}
+.lang-btn:not([aria-current]):hover {
+  opacity: 0.6;
+}
+.hud-button:hover {
+  background: var(--hud-fg);
+  color: var(--hud-inv);
+}
+
+/* reading sections switch the aspect ratio: the frame closes in like a scope film */
+.letterbox {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--letterbox);
+  background: var(--color-ink);
+  transition: transform 0.6s cubic-bezier(0.77, 0, 0.18, 1);
+}
+.letterbox[data-bar="top"][data-on="0"] { transform: translateY(-101%); }
+.letterbox[data-bar="bottom"][data-on="0"] { transform: translateY(101%); }
+
+.beat[data-on="1"] {
+  background: currentColor;
+}
+
+.eq i {
+  height: 3px;
+  transform-origin: bottom;
+  transition: height 0.3s;
+}
+.eq[data-on="1"] i {
+  height: 12px;
+  animation: eq 0.47s ease-in-out infinite alternate;
+}
+@keyframes eq {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+.play-icon {
+  width: 11px;
+  height: 12px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.play-icon.is-playing {
+  clip-path: polygon(0 0, 36% 0, 36% 100%, 64% 100%, 64% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.timeline {
+  touch-action: none;
+  user-select: none;
+}
+.timeline-seg {
+  position: relative;
+  display: flex;
+  flex: 0 1 0px;
   align-items: center;
-  border: 1.5px solid currentColor;
-  padding: 6px 10px 5px;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  line-height: 1;
+  min-width: 24px;
+  height: 100%;
+  padding-right: 3px;
+}
+.timeline-bar {
+  display: block;
+  width: 100%;
+  height: 3px;
+  background: color-mix(in srgb, currentColor 30%, transparent);
+  transition: height 0.25s cubic-bezier(0.2, 0.9, 0.1, 1);
+}
+.timeline-bar > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.timeline-label {
+  position: absolute;
+  /* above the row of readouts */
+  bottom: 54px;
+  left: 0;
+  padding: 3px 8px;
+  border: 2px solid var(--color-ink);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-weight: 700;
   white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+/* the last chapters open their label towards the page, not off it */
+.timeline-seg:nth-last-child(-n + 3) .timeline-label {
+  left: auto;
+  right: 0;
+}
+.timeline-seg:focus-visible {
+  outline-offset: -2px;
+  box-shadow: none;
+}
+.timeline-seg:focus-visible .timeline-bar { height: 8px; }
+.timeline-seg:focus-visible .timeline-label { opacity: 1; }
+@media (pointer: fine) {
+  .timeline { pointer-events: auto; }
+  .timeline:hover .timeline-bar { height: 6px; }
+  .timeline .timeline-seg:hover .timeline-bar { height: 10px; }
+  .timeline-seg:hover .timeline-label { opacity: 1; }
+}
+
+/* ——— Case files ——— */
+
+/* blocks rise as they enter, driven by scroll itself where the browser can */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+  }
+}
+@keyframes rise {
+  /* negative sides: only the reveal edge clips, never type that runs past its box */
+  from { transform: translateY(70px); clip-path: inset(-10% -50vw 60% -50vw); }
+  to { transform: none; clip-path: inset(-10% -50vw -10% -50vw); }
 }
 
 /* ——— Film grain ——— */
@@ -185,7 +413,100 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .grain, .rec-dot {
+  .grain, .rec-dot, .eq[data-on="1"] i {
+    animation: none;
+  }
+  .letterbox {
+    transition: none;
+  }
+}
+
+/* ——— Director's cut ——— */
+
+.booth {
+  /* a hard cut between colours, after the first wipe in */
+  animation: booth-open 0.55s cubic-bezier(0.77, 0, 0.18, 1) both;
+}
+@keyframes booth-open {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* staggered by --i, all of it held back by --wait */
+.booth-in {
+  animation: booth-in 0.6s cubic-bezier(0.2, 0.9, 0.1, 1) both;
+  animation-delay: calc(var(--wait, 0.12s) + var(--i, 0) * 0.08s);
+}
+@keyframes booth-in {
+  from { opacity: 0; transform: translateY(26px); }
+}
+.booth-line {
+  transform-origin: 0 100%;
+  animation: booth-line 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--wait, 0.1s) + var(--i, 0) * 0.09s);
+}
+@keyframes booth-line {
+  from { transform: scaleY(0); font-stretch: 125%; }
+}
+
+.scan > span {
+  animation: scan-dim 1.4s 0.5s both;
+}
+@keyframes scan-dim {
+  to { opacity: 0.32; }
+}
+.scan mark {
+  background: transparent;
+  color: inherit;
+  padding: 0 0.12em;
+  margin: 0 -0.12em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation: scan-hit 0.22s steps(2) both;
+}
+.scan mark[data-hit="off"] { animation-name: scan-off; }
+@keyframes scan-hit {
+  to { background: var(--color-acid); color: var(--color-ink); }
+}
+@keyframes scan-off {
+  to { box-shadow: inset 0 0 0 2px var(--color-signal); }
+}
+
+.clip-drop {
+  animation: clip-drop 0.42s cubic-bezier(0.2, 0.9, 0.1, 1) both;
+}
+@keyframes clip-drop {
+  from { transform: translateY(-46svh) rotate(-4deg); opacity: 0; }
+}
+
+.clip {
+  border: 1.5px solid var(--fg);
+  font-size: clamp(12.5px, 0.8vw, 15px);
+  letter-spacing: 0;
+}
+.clip-fill {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--fg) 26%, var(--bg));
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.clip[aria-current="true"] {
+  box-shadow: inset 0 -4px 0 var(--fg);
+}
+
+/* the hero's invitation: an acid ticket that keeps nudging */
+.ticket {
+  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.1, 1), background-color 0.2s;
+}
+.ticket:hover { transform: translate(-3px, -3px); }
+.ticket-arrow { animation: nudge 0.9375s ease-in-out infinite alternate; }
+@keyframes nudge {
+  to { transform: translateX(7px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .booth, .booth-in, .booth-line, .scan > span, .scan mark, .clip-drop, .ticket-arrow {
     animation: none;
   }
 }

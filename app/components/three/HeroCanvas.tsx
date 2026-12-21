@@ -1,18 +1,47 @@
 "use client";
 
+import Image from "next/image";
 import { Suspense, useEffect, useMemo, useRef, type RefObject } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { srgb, statueFragment, statueVertex } from "./shaders";
-import { BEAT_MS, easeOutExpo, reel, signal, when } from "../../lib/reel";
+import { BEAT_MS, easeOutExpo, prefersReducedMotion, reel, signal, when } from "../../lib/reel";
+import { hasWebGL } from "../../lib/webgl";
+import { AdaptiveCanvas } from "./AdaptiveCanvas";
 
 const INK = srgb("#0a0a0a");
 const ACID = srgb("#39ff14");
 const PAPER = srgb("#efebe3");
+const VOLT = srgb("#2e36ff");
 const STATUE_HEIGHT = 3.1;
 
-useGLTF.preload("/statue.glb");
+if (typeof window !== "undefined" && hasWebGL()) useGLTF.preload("/statue.glb");
+
+/** The mesh cut loose into separate triangles, each knowing its own centre, so the shader can throw them. */
+function shards(source: THREE.BufferGeometry) {
+  const geo = source.toNonIndexed();
+  // unpacked from the file's 16-bit integers, which can't hold a position once it is transformed
+  for (const name of ["position", "normal"]) {
+    const packed = geo.getAttribute(name);
+    const plain = new THREE.BufferAttribute(new Float32Array(packed.count * 3), 3);
+    for (let i = 0; i < packed.count; i++) plain.setXYZ(i, packed.getX(i), packed.getY(i), packed.getZ(i));
+    geo.setAttribute(name, plain);
+  }
+  const from = geo.getAttribute("position").array;
+  const centre = new Float32Array(from.length);
+  const seed = new Float32Array(from.length / 3);
+  for (let t = 0; t < from.length; t += 9) {
+    const random = Math.abs(Math.sin((t / 9) * 12.9898) * 43758.5453) % 1;
+    for (let v = 0; v < 3; v++) {
+      seed[t / 3 + v] = random;
+      for (let axis = 0; axis < 3; axis++) centre[t + v * 3 + axis] = (from[t + axis] + from[t + 3 + axis] + from[t + 6 + axis]) / 3;
+    }
+  }
+  geo.setAttribute("aCentre", new THREE.BufferAttribute(centre, 3));
+  geo.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
+  return geo;
+}
 
 function Statue({ progress }: { progress: RefObject<number> }) {
   const { scene } = useGLTF("/statue.glb");
@@ -27,8 +56,9 @@ function Statue({ progress }: { progress: RefObject<number> }) {
     });
     const src = mesh as unknown as THREE.Mesh;
     src.updateWorldMatrix(true, false);
-    const geo = (src.geometry as THREE.BufferGeometry).clone();
+    const geo = shards(src.geometry as THREE.BufferGeometry);
     geo.applyMatrix4(src.matrixWorld);
+    (geo.getAttribute("aCentre") as THREE.BufferAttribute).applyMatrix4(src.matrixWorld);
     geo.computeBoundingBox();
     const box = geo.boundingBox!;
     const size = box.getSize(new THREE.Vector3());
@@ -57,6 +87,10 @@ function Statue({ progress }: { progress: RefObject<number> }) {
           uInk: { value: INK },
           uAcid: { value: ACID },
           uPaper: { value: PAPER },
+          uVolt: { value: VOLT },
+          uGlitch: { value: 0 },
+          uTime: { value: 0 },
+          uBreak: { value: 0 },
         },
       }),
     [],
@@ -67,6 +101,7 @@ function Statue({ progress }: { progress: RefObject<number> }) {
     const id = requestAnimationFrame(() => requestAnimationFrame(() => signal("hero")));
     const off = when("start", () => {
       started.current = performance.now();
+      reel.glitch = 1;
       invalidate();
     });
     return () => {
@@ -76,17 +111,30 @@ function Statue({ progress }: { progress: RefObject<number> }) {
   }, [invalidate]);
 
   const light = useRef(new THREE.Vector3(0.6, 0.8, 0.9));
+  const still = useMemo(() => prefersReducedMotion(), []);
+  const drawn = useRef(0);
 
   useFrame((state, delta) => {
     const g = group.current;
     if (!g) return;
     const p = progress.current ?? 0;
     const now = performance.now();
+    // under the slate there is nothing to see: draw it once, so its shader is compiled, then wait
+    g.visible = !!started.current || drawn.current++ < 2;
 
     const intro = started.current ? Math.min(1, (now - started.current) / 2600) : 0;
     material.uniforms.uReveal.value = -0.05 + easeOutExpo(intro) * 1.15;
     material.uniforms.uScan.value = ((now / (BEAT_MS * 4)) % 1) * 1.3 - 0.15;
-    material.uniforms.uDot.value = (2.5 + p * 7) * state.viewport.dpr;
+    material.uniforms.uDot.value = (2.5 + p * 2.5) * state.viewport.dpr;
+    // scrolling away takes the statue apart; scrolling back puts it together
+    material.uniforms.uBreak.value = still ? 0 : Math.max(0, (p - 0.12) / 0.88);
+
+    // torn by fast scrolling, by a click on the title, and briefly every eight bars
+    reel.glitch *= Math.exp(-delta * 3.2);
+    const hiccup = (now / BEAT_MS) % 32 < 0.45 ? 0.5 : 0;
+    const speed = Math.min(1, Math.max(0, Math.abs(reel.velocity) - 12) / 70);
+    material.uniforms.uGlitch.value = still ? 0 : Math.min(1, Math.max(reel.glitch, hiccup, speed));
+    material.uniforms.uTime.value = now / 1000;
 
     light.current.set(0.35 + reel.mouseX * 1.4, 0.7 + reel.mouseY * 0.9, 0.95);
     material.uniforms.uLight.value.lerp(light.current, 1 - Math.pow(0.001, delta));
@@ -214,6 +262,12 @@ function Rig({ progress }: { progress: RefObject<number> }) {
   return null;
 }
 
+/** The statue as a picture, for browsers that can't draw it. */
+function StillStatue() {
+  useEffect(() => signal("hero"), []);
+  return <Image src="/figures/statue.png" alt="" fill unoptimized className="object-contain" />;
+}
+
 export default function HeroCanvas({
   progress,
   active,
@@ -224,10 +278,10 @@ export default function HeroCanvas({
   /** the two ring captions, in the page's language */
   rings: string[];
 }) {
+  if (!hasWebGL()) return <StillStatue />;
   return (
-    <Canvas
-      dpr={[1, 2]}
-      frameloop={active ? "always" : "never"}
+    <AdaptiveCanvas
+      active={active}
       gl={{ antialias: false, alpha: true, powerPreference: "high-performance" }}
       camera={{ fov: 30, position: [0, 0.1, 7.2], near: 0.1, far: 50 }}
     >
@@ -257,6 +311,6 @@ export default function HeroCanvas({
         back="#efebe3"
         progress={progress}
       />
-    </Canvas>
+    </AdaptiveCanvas>
   );
 }

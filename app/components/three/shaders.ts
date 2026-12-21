@@ -16,14 +16,67 @@ export const bayerGLSL = /* glsl */ `
   float bayer8(vec2 a) { return bayer4(0.5 * a) * 0.25 + bayer2(a); }
 `;
 
+/**
+ * uGlitch (0 → 1) tears the figure into horizontal bands, like a tape losing
+ * tracking: each band slides sideways and re-rolls fourteen times a second.
+ *
+ * uBreak (0 → 1) takes it apart, crown first: every triangle leaves on its own
+ * path, tumbling. The same flight in reverse puts it together while it is
+ * revealed. aCentre and aSeed are per triangle, so each one stays whole.
+ */
 export const statueVertex = /* glsl */ `
+  attribute vec3 aCentre;
+  attribute float aSeed;
+  uniform float uGlitch;
+  uniform float uTime;
+  uniform float uBreak;
+  uniform float uReveal;
+  uniform float uMinY;
+  uniform float uMaxY;
   varying vec3 vNormal;
-  varying vec3 vWorld;
+  varying float vHeight;
   varying vec3 vViewDir;
+  varying float vTear;
+  float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+  vec3 spin(vec3 v, vec3 axis, float a) {
+    float c = cos(a);
+    return v * c + cross(axis, v) * sin(a) + axis * dot(axis, v) * (1.0 - c);
+  }
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
-    vWorld = wp.xyz;
-    vNormal = normalize(mat3(modelMatrix) * normal);
+    vec3 centre = (modelMatrix * vec4(aCentre, 1.0)).xyz;
+    vec3 facing = normalize(mat3(modelMatrix) * normal);
+    vHeight = (centre.y - uMinY) / (uMaxY - uMinY);
+
+    float leaving = clamp(uBreak * 2.1 - (1.0 - vHeight) * 0.75 - aSeed * 0.35, 0.0, 1.0);
+    float arriving = smoothstep(uReveal - 0.3, uReveal, vHeight) * step(uReveal, 1.09);
+    float loose = max(leaving * leaving, arriving * arriving * 0.5);
+    if (loose > 0.0) {
+      vec3 axis = normalize(vec3(sin(aSeed * 91.0), cos(aSeed * 47.0), sin(aSeed * 13.0 + 1.0)));
+      vec3 drift = vec3(
+        sin(centre.y * 3.1 + aSeed * 5.0 + uTime * 0.5),
+        0.55 + aSeed * 1.3,
+        cos(centre.x * 4.3 + aSeed * 7.0 + uTime * 0.4)
+      );
+      // outwards from the statue's core, the same way for all three corners
+      vec3 outwards = normalize(vec3(centre.x, 0.0, centre.z) + 1e-4);
+      vec3 path = outwards * (0.4 + aSeed * 1.7) + drift * 0.8;
+      // up, out and away: none of them comes at the lens, where one would fill the frame
+      path.z = path.z * 0.35 - 0.6;
+      // they wear down to dust as they go
+      wp.xyz = centre + spin(wp.xyz - centre, axis, loose * (3.0 + aSeed * 9.0)) * mix(1.0, 0.3, smoothstep(0.0, 0.7, loose)) + path * loose * 2.1;
+      facing = spin(facing, axis, loose * (3.0 + aSeed * 9.0));
+    }
+    float frame = floor(uTime * 14.0);
+    // two band sizes, so the tears come in thick slabs and thin slivers
+    float slab = floor(wp.y * 5.0 + hash(frame) * 3.0);
+    float sliver = floor(wp.y * 26.0);
+    float a = step(1.0 - uGlitch * 0.55, hash(slab + frame * 17.0));
+    float b = step(1.0 - uGlitch * 0.35, hash(sliver * 1.7 + frame * 5.0));
+    float shift = (hash(slab * 3.1 + frame) - 0.5) * a * 1.1 + (hash(sliver * 7.3 + frame) - 0.5) * b * 0.8;
+    vTear = shift * uGlitch;
+    wp.x += vTear;
+    vNormal = facing;
     vViewDir = normalize(cameraPosition - wp.xyz);
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
@@ -34,17 +87,17 @@ export const statueFragment = /* glsl */ `
   uniform float uDot;
   uniform float uReveal;
   uniform float uScan;
-  uniform float uMinY;
-  uniform float uMaxY;
   uniform vec3 uInk;
   uniform vec3 uAcid;
   uniform vec3 uPaper;
+  uniform vec3 uVolt;
   varying vec3 vNormal;
-  varying vec3 vWorld;
+  varying float vHeight;
   varying vec3 vViewDir;
+  varying float vTear;
   ${bayerGLSL}
   void main() {
-    float h = (vWorld.y - uMinY) / (uMaxY - uMinY);
+    float h = vHeight;
     if (h > uReveal) discard;
 
     vec3 n = normalize(vNormal);
@@ -57,7 +110,9 @@ export const statueFragment = /* glsl */ `
 
     vec2 cell = floor(gl_FragCoord.xy / uDot);
     float on = step(bayer8(cell), lum);
-    vec3 col = mix(uInk, uAcid, on);
+    // bands that slide far lose their colour: paper one way, volt the other
+    vec3 lit = mix(uAcid, vTear > 0.0 ? uPaper : uVolt, step(0.1, abs(vTear)));
+    vec3 col = mix(uInk, lit, on);
 
     // a paper scan line that sweeps the figure once per bar
     float scan = 1.0 - smoothstep(0.0, 0.006, abs(h - uScan));

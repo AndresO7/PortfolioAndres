@@ -18,6 +18,7 @@ const cumulative = (key: "direct" | "firewall") => {
   }, 0);
   return out;
 };
+const pad = (n: number) => String(n).padStart(2, "0");
 const startsDirect = cumulative("direct");
 const startsFirewall = cumulative("firewall");
 /** 206,950 in English, 206.950 in Spanish */
@@ -104,82 +105,94 @@ export function Context() {
       className="relative bg-ink text-paper"
       style={{ height: `${contextSteps.length * 45 + 100}vh` }}
     >
-      <div className="shell sticky top-0 flex h-[100svh] flex-col pb-[104px] pt-[96px] md:pb-[112px] md:pt-[100px]">
-        <div className="mono flex items-start justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <span className="bg-acid px-2 py-[2px] font-bold text-ink">07</span>
+      <div className="shell sticky top-0 flex h-[100svh] flex-col gap-[clamp(14px,2.6svh,32px)] overflow-hidden pb-[84px] pt-[88px] md:pt-[100px]">
+        <header>
+          <div className="kicker">
+            <span className="bg-acid px-[10px] py-[1px] font-bold text-ink">07</span>
             <span className="font-bold">{c.kicker}</span>
-            <span className="hidden opacity-60 sm:inline">{c.question}</span>
+            <span className="hidden opacity-80 sm:inline">{c.question}</span>
           </div>
-          <span className="hidden whitespace-nowrap font-bold md:inline">
-            {c.window} · {fmt(WINDOW, numbers)} tokens
-          </span>
-        </div>
+          <div className="mt-3 grid items-end gap-x-[4vw] gap-y-3 lg:grid-cols-[auto_minmax(0,1fr)]">
+            <h2 className="display text-[clamp(42px,min(6.4vw,11.5svh),132px)] leading-[0.86]">
+              {c.titleA} <span className="text-acid lg:block">{c.titleB}</span>
+            </h2>
+            <p className="lede max-w-[44ch] text-[clamp(18px,1.75vw,32px)] lg:pb-1">
+              <span className="mono-lg block font-bold text-acid">{c.taskLabel}</span>“{c.task}”
+            </p>
+          </div>
+        </header>
 
-        <h2 className="display mt-5 text-[clamp(44px,7.4vw,128px)] leading-[0.82]">
-          {c.titleA} <span className="text-acid">{c.titleB}</span>
-        </h2>
-        <p className="lede mt-4 max-w-[46ch] text-paper/80">
-          <span className="mono mr-3 align-middle text-acid">{c.taskLabel}</span>“{c.task}”
-        </p>
-
-        <div className="relative mt-auto">
+        <div className="flex min-h-0 flex-1 flex-col justify-center gap-[clamp(14px,3svh,36px)]">
           {[
-            { key: "d", label: c.direct, count: countD, segs: segD, tone: "direct" },
-            { key: "f", label: c.firewall, count: countF, segs: segF, tone: "firewall" },
+            { key: "d", label: c.direct, count: countD, segs: segD, tone: "direct" as const },
+            { key: "f", label: c.firewall, count: countF, segs: segF, tone: "firewall" as const },
           ].map((row) => (
-            <div key={row.key} className="mb-6 last:mb-0">
+            <div key={row.key} className="flex min-h-0 max-h-[210px] flex-1 flex-col">
               <div className="mb-2 flex items-end justify-between gap-4">
-                <span className="mono max-w-[60%] opacity-80">{row.label}</span>
-                <span className="display text-[clamp(30px,3.6vw,60px)] leading-[0.85] tabular-nums">
+                <h3 className={`copy max-w-[60ch] font-semibold leading-[1.25] ${row.tone === "firewall" ? "text-acid" : ""}`}>{row.label}</h3>
+                <span className={`display whitespace-nowrap text-[clamp(34px,min(4.6vw,8svh),92px)] leading-[0.8] tabular-nums ${row.tone === "firewall" ? "text-acid" : ""}`}>
                   <span ref={row.count}>0</span>
-                  <span className="mono ml-2 align-top opacity-60">{c.tok}</span>
+                  <span className="mono-lg ml-2 font-bold text-paper">{c.tok}</span>
                 </span>
               </div>
-              <div className="relative h-[clamp(34px,6vh,64px)] overflow-hidden border-2 border-paper/40">
+              <div className="relative min-h-[34px] flex-1 overflow-hidden border-2 border-paper/50">
                 {contextSteps.map((s, i) => (
                   <div
                     key={i}
                     ref={(el) => {
                       if (el) row.segs.current[i] = el;
                     }}
-                    className={`ctx-seg absolute inset-y-0 border-r-2 border-ink ${
+                    className={`ctx-seg absolute inset-y-0 overflow-hidden border-r-2 border-ink ${
                       row.tone === "direct" ? (i === 0 ? "ctx-hatch" : i === 3 || i === 5 ? "bg-signal" : "bg-paper") : i === 0 ? "ctx-hatch-acid" : "bg-acid"
                     }`}
                     style={{ width: 0 }}
-                  />
+                  >
+                    {s[row.tone] >= 30_000 && (
+                      <span className={`ctx-tag display absolute bottom-0 left-0 whitespace-nowrap px-3 pb-2 pt-3 text-[clamp(20px,min(2.2vw,4svh),42px)] leading-[0.8] text-ink max-md:px-1 max-md:text-[15px] ${i === 0 ? "bg-paper" : ""}`}>
+                        {fmt(s[row.tone], numbers)}
+                      </span>
+                    )}
+                  </div>
                 ))}
                 {row.tone === "direct" && (
                   <div ref={overflow} className="ctx-over absolute inset-y-0" style={{ left: windowAt, width: 0 }} />
                 )}
-                <div className="absolute inset-y-0 z-10 w-[2px] bg-paper" style={{ left: windowAt }}>
-                  <span className="mono absolute left-2 top-1/2 -translate-y-1/2 whitespace-nowrap text-[9px] opacity-80">200K</span>
+                <div className="absolute inset-y-0 z-10 w-[3px] bg-paper" style={{ left: windowAt }}>
+                  {/* the limit, labelled where nothing is ever drawn */}
+                  {row.tone === "firewall" && (
+                    <span className="mono absolute right-3 top-1/2 -translate-y-1/2 whitespace-nowrap font-bold">
+                      {c.window} · {fmt(WINDOW, numbers)}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
           ))}
         </div>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-12 md:gap-8">
-          <ol className="mono flex flex-wrap gap-1 md:col-span-7" aria-label={c.loop}>
+        <div>
+          <ol className="grid grid-cols-8 gap-[6px] md:gap-3" aria-label={c.loop}>
             {c.steps.map((s, i) => (
               <li
                 key={i}
-                className={`border-[1.5px] px-2 py-1 transition-colors duration-300 ${
-                  i === step ? "border-acid bg-acid text-ink" : i < step ? "border-paper/50 text-paper/70" : "border-paper/20 text-paper/35"
+                aria-current={i === step ? "step" : undefined}
+                className={`border-t-[5px] pt-2 transition-colors duration-300 ${
+                  i === step ? "border-acid text-acid" : i < step ? "border-paper/80" : "border-paper/30"
                 }`}
               >
-                {String(i + 1).padStart(2, "0")} {s.title}
+                <span className="mono block font-bold">{pad(i + 1)}</span>
+                <span className="mono block leading-[1.3] max-lg:sr-only">{s.title}</span>
               </li>
             ))}
           </ol>
-          <div className="md:col-span-5">
-            <span ref={alarm} className="ctx-alarm mono mb-2 inline-block bg-signal px-2 py-[2px] font-bold text-paper" data-on="0">
-              {c.overflow}
-            </span>
-            <p key={current.note} className="ctx-note text-[15px] leading-snug text-paper/85 md:text-[16px]">
+          <div className="mt-[clamp(10px,2svh,22px)] flex min-h-[4.9em] flex-col justify-start gap-x-6 md:min-h-[3.2em] md:flex-row md:items-start md:justify-between">
+            <p key={current.note} className="ctx-note lede max-w-[74ch] text-[clamp(17px,1.5vw,28px)] leading-[1.25]">
+              <strong className="text-acid lg:sr-only">{current.title}. </strong>
               {current.note}
             </p>
+            <span ref={alarm} className="ctx-alarm mono-lg mt-2 inline-block shrink-0 self-start bg-signal px-3 py-[3px] font-bold text-ink md:mt-0" data-on="0">
+              {c.overflow}
+            </span>
           </div>
         </div>
       </div>
